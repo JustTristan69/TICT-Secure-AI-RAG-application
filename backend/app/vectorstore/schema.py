@@ -1,0 +1,3 @@
+VECTOR_SCHEMA_VERSION = 2
+KNOWLEDGE_SCOPE = "tict_kb"
+GLOBAL_PROJECT_ID = "global:tict"

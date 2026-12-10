@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.pytest_cache/
+data/vector_db/
+data/knowledge_base/extracted/
+data/knowledge_base/original/
+*.log
+

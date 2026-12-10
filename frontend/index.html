@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#663366">
+  <title>TICT Secure AI Knowledge Assistant | Fontys ICT</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <aside class="sidebar" aria-label="Conversation sidebar">
+    <div class="brand">
+      <img class="brand-logo" src="/static/images/tict-logo.png" alt="Technology Impact Cycle Tool">
+      <div class="brand-copy">
+        <span class="brand-institution">Fontys ICT</span>
+        <strong>Secure AI assistant</strong>
+      </div>
+    </div>
+    <button id="new-conversation" class="new-button" aria-label="Start a new conversation">
+      <span aria-hidden="true">+</span> New conversation
+    </button>
+    <p class="sidebar-label">Recent conversations</p>
+    <div id="conversation-list" class="conversation-list"></div>
+    <div class="sidebar-footer">
+      <span>Fontys ICT / Local knowledge base</span>
+    </div>
+  </aside>
+  <main class="chat-shell">
+    <header class="chat-header">
+      <div class="mobile-brand">
+        <img class="mobile-brand-logo" src="/static/images/tict-logo.png" alt="Technology Impact Cycle Tool">
+      </div>
+      <div class="heading-copy">
+        <p class="eyebrow">Fontys ICT <span aria-hidden="true">/</span> TICT</p>
+        <h1>Technology impact reflection</h1>
+        <p>Explore knowledge. Reflect on technology's impact.</p>
+      </div>
+      <button id="health-button" class="health" type="button" aria-label="Show system status">
+        <span id="health-dot"></span><span id="health-label">Checking</span>
+      </button>
+    </header>
+    <section id="messages" class="messages" aria-live="polite"></section>
+    <div class="composer-area">
+      <form id="chat-form" class="composer">
+        <button id="direct-button" type="button" title="Ask for a direct answer">Direct answer</button>
+        <textarea id="message-input" rows="1" maxlength="4000"
+          placeholder="Ask a TICT or technology question..." required></textarea>
+        <button class="send-button" type="submit" aria-label="Send message">Send</button>
+      </form>
+      <p class="composer-note">Grounded in the TICT knowledge base · Your conversations stay local</p>
+    </div>
+  </main>
+  <div id="health-panel" class="health-panel" hidden></div>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
