@@ -49,6 +49,17 @@ Set-Location backend
 
 Open the UI at <http://127.0.0.1:8000> and API docs at `/docs`. Stop with `Ctrl+C`.
 
+## 🛠️ Ollama models
+
+Install the two models once Ollama is running:
+
+```powershell
+ollama pull bge-m3:latest
+ollama pull granite4.2:3b
+```
+
+`bge-m3:latest` is used for embeddings, `granite4.2:3b` for chat generation. Check installed models with `ollama list`.
+
 ## 🧱 Structure
 
 ```
