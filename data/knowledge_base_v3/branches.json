@@ -1,0 +1,40 @@
+[
+  {
+    "id": "branches/default",
+    "_key": "default",
+    "_rev": "_fDeWsg2---",
+    "title": "Default",
+    "description": "The default TICT Cycle",
+    "image": "tict",
+    "enabled": true,
+    "order": 1,
+    "instructions": "On this page you have three options that help you to determine the impact of a technology.\r\nOne: a <strong>Quick Scan</strong> in which you can answer ten questions that give you an overview of the impact of the technology.\r\nTwo: an <strong>Improvement Scan</strong>, that can help you decide quickly if you want to make some improvements in your technology.\r\nAnd, three, a <strong>Full Scan</strong> with all questions on your technology.\r\nAll answers are entered in the same database. So you can first do a quick scan, or improvement scan and later a full scan. On the pages of the scan you can easily download the results (a canvas or a document);\r\n",
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667904490782
+    }
+  },
+  {
+    "id": "branches/99d319d7-b4e3-46b5-9623-808acede17e4",
+    "_key": "99d319d7-b4e3-46b5-9623-808acede17e4",
+    "_rev": "_fEEuZ_2---",
+    "title": "EdTech",
+    "description": "EdTech Cycle",
+    "instructions": "The goal of the questions below is to provoke an inspiring discussion on the impact of technology by using the public value compass. These question have no right or wrong answer, but are designed to help you think about all aspects of the impact. There are questions on general impact, humanity, autonomy and justice. The questions are specifically designed to operationalize a discussion on public values. Questions on things like open access, privacy and security are not part of this tool, because they are already adressed sufficiently in most institutions.\r\n\r\nUse the buttons below to answer questions in 4 categories. Every question offers some sub questions that help you answer the questions. Together, the answers on the questions are a great starting point for a discussion on the (public) values of a certain Educational Technology. Questions can be answered by schools and suppliers alike. Please note, there are no right or wrong answers to the questions. It is not a checklist. The questions are designed to make you think.\r\n\r\nThe paper on the creation of the question scan can be found here:\r\n<a href=\"https://www.versnellingsplan.nl/en/Kennisbank/actualising-questions-for-edtech-impact\" title=\"Actualising questions for edtech impact\" target=\"_blank\">https://www.versnellingsplan.nl/en/Kennisbank/actualising-questions-for-edtech-impact</a>\r\n",
+    "order": 2,
+    "enabled": true,
+    "image": "edtech",
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1668086262813,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1666100258537
+    }
+  },
+  {
+    "id": "91ebd78f-3968-4f77-99f8-a3e6fffa4390",
+    "branch_id": "general",
+    "name": "General",
+    "description": ""
+  }
+]

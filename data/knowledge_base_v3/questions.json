@@ -1,0 +1,1023 @@
+[
+  {
+    "id": "questions/93e56847-d95e-4bc5-8d9d-90527422e9e9",
+    "_key": "93e56847-d95e-4bc5-8d9d-90527422e9e9",
+    "_rev": "_ej6v3iy---",
+    "category": "297664d4-efe9-4d3f-b5d1-e2f4c09e0b65",
+    "order": 3,
+    "title": "Try to sketch one (very) outragious scenario, one that you just can't imagine happening (just to stretch your mind)",
+    "description": "Of course you can not sketch something that you can not imagine happening, but you will notice that if you try, than maybe you can. Do a brainstorm, challenge each other.",
+    "deleted": true
+  },
+  {
+    "id": "questions/e3224782-1313-4503-b016-125d799df3f5",
+    "_key": "e3224782-1313-4503-b016-125d799df3f5",
+    "_rev": "_ej6v3iy--_",
+    "category": "6cc30f61-2133-4afe-8faf-8f405c3120b8",
+    "order": 4,
+    "title": "Can the technology be confusing, stressful, manipulative, distracting, stigmatizing, and frightening? What are the effects of extreme use?",
+    "description": "To answer this question it helps to start a brainstorm and find out if you can envision situations in which your technology has these negative effects. You could also interview users or look at user data.",
+    "log": {
+      "changedOn": 1584700268384,
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223"
+    },
+    "deleted": true
+  },
+  {
+    "id": "questions/a97afe34-13dc-421e-bee2-10ed53f23576",
+    "_key": "a97afe34-13dc-421e-bee2-10ed53f23576",
+    "_rev": "_ej6v3iy--A",
+    "category": "f0300419-aff0-4783-b6f9-d2705b639d47",
+    "order": 2,
+    "title": "Did you consider all stakeholders, even the ones that might not be a user or target group, but still might be of interest?",
+    "description": "Did you have a brainstorm to determine all stakeholders? Even people that are not directly affected by this technology? Can you think of other stakeholders than those in the question above? In addition to end users, you can think about others in physical proximity professionals working with the technology, IT department, financial stakeholders, policy makers, etc. Do you think you should consult them? Why or why not? Can you make a list of other potential stakeholders and specify if they should be consulted or not?",
+    "type": "stakeholders",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1604241572954
+    }
+  },
+  {
+    "id": "questions/2338261d-6e31-4335-9193-480e8ab851e2",
+    "_key": "2338261d-6e31-4335-9193-480e8ab851e2",
+    "_rev": "_ej6v3iy--B",
+    "category": "b71f8ddb-a964-42fe-b4e0-5216b0c57378",
+    "order": 6,
+    "title": "Now that you have thought hard about how bad actors can impact this technology, what improvements would you like to make? List them below.",
+    "description": "If you think about this technology being used to break the law, or avoid the consequences of breaking the law, or to be used against certain groups, or to attack the truth or to pit certain groups against each other. If you think about all of that, what improvements would you (want to) make? In the technology? In context? In use?\r\n\r\nThe answers on questions 1-5 help you to gain insight into the potential impact of bad actors on  this technology. The goal of these answers is not to provide you with a 'go' or ' no go' - decision. The goal is to make you think HOW you can mitigate the risks of bad actors. This can be by making changes to the technology or making changes to the context in which the technology is used, or making changes in the way the technology is used.",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1605685282294
+    },
+    "improvementscan": true
+  },
+  {
+    "id": "questions/f62116f0-7781-4f36-9f16-39c11b31ab9b",
+    "_key": "f62116f0-7781-4f36-9f16-39c11b31ab9b",
+    "_rev": "_ej6v3iy--C",
+    "category": "0f72984c-8af4-426c-892a-992c07dda40a",
+    "order": 6,
+    "title": "Now that you have thought hard about privacy and data protection, what improvements would you like to make? List them below.",
+    "description": "If you think about this technology invading someone's privacy or collecting personal data and if you think about the way this technology is compliant with prevailing law and mitigates dataprotection risks and concerns. If you think about all that, what improvements would you (want to) make? In the technology? In context? In use?\r\n\r\nThe answers on questions 1-5 help you to gain insight into the relation between privacy and and this technology. The goal of these answers is not to provide you with a 'go' or ' no go' - decision. The goal is to make you think HOW you can use these insights to improve the use of the technology. This can be by making changes to the technology or making changes to the context in which the technology is used, or making changes in the way the technology is used.",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1605685371588
+    },
+    "improvementscan": true
+  },
+  {
+    "id": "questions/6a32ecb4-9f8e-48d3-9eb9-6a1685207119",
+    "_key": "6a32ecb4-9f8e-48d3-9eb9-6a1685207119",
+    "_rev": "_ej6v3iy--D",
+    "category": "f0300419-aff0-4783-b6f9-d2705b639d47",
+    "order": 3,
+    "title": "Now that you have thought hard about all stakeholders, what improvements would you like to make? List them below.",
+    "description": "If you think about all stakeholders of this technology. If you think about stakeholders that are less obvious. If you think about the way certain stakeholders are affected by this technology and if you want to take them into consideration. If you think about all that, what would you (want to) improve? In the technology? In context? In use?\r\n\r\nThe answers on questions 1-2 help you to gain insight into the stakeholders of this technology. The goal of these answers is not to provide you with a 'go' or ' no go' - decision. The goal is to make you think HOW you can improve the use of this technology.. This can be by making changes to the technology or making changes to the context in which the technology is used, or making changes in the way the technology is used.",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1605685510402
+    },
+    "improvementscan": true
+  },
+  {
+    "id": "questions/a044a511-9590-419e-90d2-5f881cc058c0",
+    "_key": "a044a511-9590-419e-90d2-5f881cc058c0",
+    "_rev": "_ej6v3iy--E",
+    "category": "62688350-eaf9-4419-9ba2-6a4cab2e6d7d",
+    "order": 5,
+    "title": "Now that you have thought hard about the transparency of this technology, what improvements would you like to make? List them below.",
+    "description": "If you think about the communication on the way the technology works and the businessmodel. If you think about the explanation on automatic decisions that are made. If you think about complaint procedures and transparency on possible negative effects. If you think about all that, what would you (want to) improve? In the technology? In context? In use?\r\n\r\nThe answers on questions 1-4 help you to gain insight into the potential impact of the need for transparency on this technology. The goal of these answers is not to provide you with a 'go' or ' no go' - decision. The goal is to make you think HOW you can improve the use of the technology. This can be by making changes to the technology or making changes to the context in which the technology is used, or making changes in the way the technology is used.",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1605685684864
+    },
+    "improvementscan": true
+  },
+  {
+    "id": "questions/0de780d8-059a-443b-a815-e81c02d5e584",
+    "_key": "0de780d8-059a-443b-a815-e81c02d5e584",
+    "_rev": "_ej6v3iy--F",
+    "category": "f0300419-aff0-4783-b6f9-d2705b639d47",
+    "order": 1,
+    "title": "Who are the main users/targetgroups/stakeholders for this technology? Think about the intended context by answering these questions.",
+    "description": "When thinking about the stakeholders, the most obvious one are of course the intended users, so start there. Next, list the stakeholders that are directly affected. Listing the users and directly affected stakeholders also gives an impression of the intended context of the technology. \r\n\r\nThere are a lot of stakeholders that are obvious (like users) but we invite you also to think about the less obvious ones. Missing a stakeholder can have great consequences.\r\n\r\nFor the quick scan it is not necessary to describe how the stakeholders are affected, but later it helps to think about further questions. Questions like: Can you write down in a few words in what manner the users or stakeholders will be affected by this technology? You can limit yourself to the main / core effect (you think) this technology will have on the stakeholders. Did you really consult a stakeholder? Did you consult all stakeholders listed or did you assume the position of some stakeholders? Are you going to take the stakeholder into account? Do you think you should take all stakeholders into account? Are there any conflicting interests between groups of stakeholders? How will you resolve these conflicts?",
+    "type": "stakeholders",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632469909950
+    },
+    "quickscan": true
+  },
+  {
+    "id": "questions/6559d219-36a0-4aca-bafc-f823a9e62ef4",
+    "_key": "6559d219-36a0-4aca-bafc-f823a9e62ef4",
+    "_rev": "_ej6v3iy--G",
+    "category": "0f72984c-8af4-426c-892a-992c07dda40a",
+    "order": 1,
+    "title": "Does the technology register personal data? If yes, what personal data?",
+    "description": "If this technology registers personal data you have to be aware of privacy legislation and the concept of privacy. Think hard about this question. Remember: personal data can be interpreted in a broad way. Maybe this technology does not collect personal data, but can be used to assemble personal data. If the technology collects special personal data (like health or ethnicity) you should be extra aware.",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632471171059
+    },
+    "quickscan": true
+  },
+  {
+    "id": "questions/d0a81ec2-6e47-472e-a747-719b161767b9",
+    "_key": "d0a81ec2-6e47-472e-a747-719b161767b9",
+    "_rev": "_ej6v3iy--H",
+    "category": "0f72984c-8af4-426c-892a-992c07dda40a",
+    "order": 2,
+    "title": "Do you think the technology invades the privacy of the stakeholders? If yes, in what way?",
+    "description": "Are you aware of the main privacy and data principles you need to adhere to? If not, check the links below. Do you think the invasion of privacy by the technology is allowed? Do you think people will feel that their privacy is invaded? Does the technology consider things like proportionality and subsidiarity? ",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632471171059
+    }
+  },
+  {
+    "id": "questions/3d399e45-1c75-4166-afa1-7540ec9bd55a",
+    "_key": "3d399e45-1c75-4166-afa1-7540ec9bd55a",
+    "_rev": "_ej6v3iy--I",
+    "category": "0f72984c-8af4-426c-892a-992c07dda40a",
+    "order": 3,
+    "title": "Is the technology is  compliant with prevailing privacy and data protection law? Can you indicate why?",
+    "description": "In Europe data collections have to be GDPR - compliant. Do you think that the technology is compliant? How do you know? Did the technology provide for the appropriate measures to make sure compliancy is in place?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632471171059
+    }
+  },
+  {
+    "id": "questions/5d7cdf36-93e0-4cb8-ac28-e1cbe0a2faf3",
+    "_key": "5d7cdf36-93e0-4cb8-ac28-e1cbe0a2faf3",
+    "_rev": "_ej6v3iy--J",
+    "category": "0f72984c-8af4-426c-892a-992c07dda40a",
+    "order": 4,
+    "title": "Does the technology mitigate privacy and data protection risks/concerns (privacy by design)? Please indicate how.",
+    "description": "Privacy is often implemented by design which means, for example that only the bare minimum of data is collected and used and this process is continually improved upon. Does this technology (really) need all the personal data it is processing to provide the functionality of the technology (data minimalisation)? Did the technology consider other principles considering privacy by design?\r\n\r\nIf needed you can check the crashcourse on privacy by design.",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632471171060
+    }
+  },
+  {
+    "id": "questions/c7c5b752-a126-4dfb-80bf-f9d012f67975",
+    "_key": "c7c5b752-a126-4dfb-80bf-f9d012f67975",
+    "_rev": "_ej6v3iy--K",
+    "category": "0f72984c-8af4-426c-892a-992c07dda40a",
+    "order": 5,
+    "title": "In which way can you imagine a future impact of the collection of personal data?",
+    "description": "Is the technology creating data that could follow users throughout their lifetimes, affect their reputations, and impact their future opportunities? Will the data the technology is generating have long-term consequences for the freedoms and reputation of individuals?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632471171060
+    }
+  },
+  {
+    "id": "questions/5bb5b86c-4250-4f7a-9521-c73c1fde7fce",
+    "_key": "5bb5b86c-4250-4f7a-9521-c73c1fde7fce",
+    "_rev": "_ej6v3iy--L",
+    "category": "b71f8ddb-a964-42fe-b4e0-5216b0c57378",
+    "order": 1,
+    "title": "In which way can the technology be used to break the law or avoid the consequences of breaking the law?",
+    "description": "Can you imagine ways that the technology can or will be used to break the law? Think about invading someone's privacy. Spying. Hurting people. Harassment. Steal things. Fraud/identity theft and so on. Or will people use the technology to avoid facing the consequences of breaking the law (using trackers to evade speed radars or using bitcoins to launder money, for example).",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632472520887
+    },
+    "quickscan": true
+  },
+  {
+    "id": "questions/dc0a4a50-a42c-47cd-84d5-f161f9dd939a",
+    "_key": "dc0a4a50-a42c-47cd-84d5-f161f9dd939a",
+    "_rev": "_ej6v3iy--M",
+    "category": "b71f8ddb-a964-42fe-b4e0-5216b0c57378",
+    "order": 2,
+    "title": "Can fakers, thieves or scammers abuse the technology? ",
+    "description": "If you brainstorm, can you imagine ways that the technology will be used to hurt, bully or harrass individuals? Insult people? Create societal unrest, and so on. Can you imagine the technology being used to cross personal - or societal boundaries? Can you write down examples of ways that this can be done?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632472520887
+    }
+  },
+  {
+    "id": "questions/0204621a-4242-4c03-8f6a-339216792b8b",
+    "_key": "0204621a-4242-4c03-8f6a-339216792b8b",
+    "_rev": "_ej6v3iy--N",
+    "category": "b71f8ddb-a964-42fe-b4e0-5216b0c57378",
+    "order": 4,
+    "title": "In which way can bad actors use this technology to pit certain groups against each other? These groups can be, but are not constrained to, ethnic, social, political or religious groups.",
+    "description": "If you brainstorm, can you imagine ways in which bad actors abuse the technology to increase the gap between classes, gender or races? Do you see bad actors using the technology to polarize society? Can you write down examples or ways in which this can be done?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632472520888
+    }
+  },
+  {
+    "id": "questions/472fd794-2238-451b-bf0e-c2643371c6e3",
+    "_key": "472fd794-2238-451b-bf0e-c2643371c6e3",
+    "_rev": "_ej6v3iy--O",
+    "category": "b71f8ddb-a964-42fe-b4e0-5216b0c57378",
+    "order": 5,
+    "title": "How could bad actors use this technology to subvert or attack the truth?",
+    "description": "Can you think of ways in which the technology can be used as equivalent of fake news, bots or deepfake videos (for example). Can you write down examples or ways in which this can be done?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632472520888
+    }
+  },
+  {
+    "id": "questions/4c53fd82-e6c9-44b2-8290-12ee27c75059",
+    "_key": "4c53fd82-e6c9-44b2-8290-12ee27c75059",
+    "_rev": "_ej6v3iy--P",
+    "category": "b71f8ddb-a964-42fe-b4e0-5216b0c57378",
+    "order": 3,
+    "title": "Can the technology be used against certain (ethnic) groups or (social) classes?",
+    "description": "If you brainstorm, can you imagine ways in which the technology can be used to hurt, insult or discriminate against certain societal groups? For example, a facial recognition technology that does not recognize people of certain races. Or a technology that is gender-specific? Can you write down examples or ways that this can be done?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632472520888
+    }
+  },
+  {
+    "id": "questions/070718ec-c957-415c-9b04-a4fb564beb67",
+    "_key": "070718ec-c957-415c-9b04-a4fb564beb67",
+    "_rev": "_ej6v3iy--Q",
+    "category": "62688350-eaf9-4419-9ba2-6a4cab2e6d7d",
+    "order": 1,
+    "title": "Is it explained to the users/stakeholders how the technology works and how the business model works?",
+    "description": "- Is it easy for users to find out how the technology works? \r\n- Can a user understand or find out why your technology behaves in a certain way?  \r\n- Are the goals explained? \r\n- Is the idea of the technology explained? \r\n- Is the technology company transparent about the way their business model works?  ",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632473109507
+    },
+    "quickscan": true
+  },
+  {
+    "id": "questions/ac073fb7-3273-42ce-b219-dec4b0204a78",
+    "_key": "ac073fb7-3273-42ce-b219-dec4b0204a78",
+    "_rev": "_ej6v3iy--R",
+    "category": "62688350-eaf9-4419-9ba2-6a4cab2e6d7d",
+    "order": 4,
+    "title": "Is the technology (company) clear about possible negative consequences or shortcomings of the technology?",
+    "description": "- Is the technology transparent to users or stakeholders about possible negative consequences or shortcomings of the technology? \r\n- Is it considered that though the system may be fair in itself, it still can have negative consequences in the real world? \r\n\r\nFor example, Google Maps suggesting detours through a residential area. Are you aware of these consequences? Do you communicate about them? ",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632473109508
+    }
+  },
+  {
+    "id": "questions/e8f8eeff-09f2-441c-b664-053645ff89d1",
+    "_key": "e8f8eeff-09f2-441c-b664-053645ff89d1",
+    "_rev": "_ej6v3iy--S",
+    "category": "62688350-eaf9-4419-9ba2-6a4cab2e6d7d",
+    "order": 2,
+    "title": "If the technology makes an (algorithmic) decision, is it explained to the users/stakeholders how the decision was reached?",
+    "description": "This question is only relevant when algorithms or (certain kinds of) artificial intelligence are used. If so: \r\n\r\n- is the technology transparent about how the decision-making process works? \r\n- Which data is collected? \r\n- How conclusions are reached? \r\n\r\nAnd, if you use something like machine learning where conclusions are reached in a 'black box' are you transparant about that? In what way?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632473109508
+    }
+  },
+  {
+    "id": "questions/9d36bf6e-1859-4a58-a3f4-0870e7fad4d7",
+    "_key": "9d36bf6e-1859-4a58-a3f4-0870e7fad4d7",
+    "_rev": "_ej6v3iy--T",
+    "category": "62688350-eaf9-4419-9ba2-6a4cab2e6d7d",
+    "order": 3,
+    "title": "Is it possible to file a complaint or ask questions/get answers about this technology?",
+    "description": "- Is the (technology) company easy to reach? \r\n- Are there procedures in place for complaints? \r\n- Is it easy for users and other parties to ask questions about the technology? \r\n- Are there people available to answer those questions?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632473109508
+    }
+  },
+  {
+    "id": "questions/85c2eb86-da64-48aa-9b23-f5d6b2d5a7d1",
+    "_key": "85c2eb86-da64-48aa-9b23-f5d6b2d5a7d1",
+    "_rev": "_ej6v3iy--U",
+    "category": "297664d4-efe9-4d3f-b5d1-e2f4c09e0b65",
+    "order": 2,
+    "title": "Sketch a or some future scenario (s) (20-50 years up front) regarding the technology with the help of storytelling. Start with at least one utopian scenario.",
+    "description": "Storytelling and futuring helps you to identify the possible impact of your technology in years to come. It also can help you to rethink your technology now, and re-enter the answers on questions in different categories. In this case you write down a very utopian scenario.",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632481464307
+    }
+  },
+  {
+    "id": "questions/15a7ba7d-66ec-4afd-9fd9-bc282415d32d",
+    "_key": "15a7ba7d-66ec-4afd-9fd9-bc282415d32d",
+    "_rev": "_ej6v3iy--V",
+    "category": "297664d4-efe9-4d3f-b5d1-e2f4c09e0b65",
+    "order": 3,
+    "title": "Sketch a or some future scenario (s) (20-50 years up front) regarding the technology with the help of storytelling. Start with at least one dystopian scenario.",
+    "description": "Storytelling and futuring helps you to identify the possible impact of your technology in years to come. It also can help you to rethink your technology now, and re-enter the answers on questions in different categories. In this case you write down a very dystopian scenario.",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632481464307
+    }
+  },
+  {
+    "id": "questions/18ce23e5-dff0-41c5-94e5-8b078a7e4d08",
+    "_key": "18ce23e5-dff0-41c5-94e5-8b078a7e4d08",
+    "_rev": "_ej6v3iy--W",
+    "category": "297664d4-efe9-4d3f-b5d1-e2f4c09e0b65",
+    "order": 4,
+    "title": "Would you like to live in one of this scenario's? Why? Why not? ",
+    "description": "Try to discuss this groupwise to learn from each others viewpoints.",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632481464308
+    }
+  },
+  {
+    "id": "questions/06f2dbac-e11b-4929-b505-12c5e5390a8e",
+    "_key": "06f2dbac-e11b-4929-b505-12c5e5390a8e",
+    "_rev": "_ej6v3iy--X",
+    "category": "297664d4-efe9-4d3f-b5d1-e2f4c09e0b65",
+    "order": 5,
+    "title": "What happens if the technology (which you have thought of as ethically well-considered) is bought or taken over by another party?",
+    "description": "- What would you do if someone offers you a million dollars for your ethically well-considered tool? \r\n- Did you make scenarios for a buy-out? \r\n- Did you take measures to prevent a different party from handling the technology differently in the future than you originally intended?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632481464308
+    }
+  },
+  {
+    "id": "questions/fa57dc06-4c37-40cc-8082-5c2efadc12f2",
+    "_key": "fa57dc06-4c37-40cc-8082-5c2efadc12f2",
+    "_rev": "_ej6v3iy--Y",
+    "category": "297664d4-efe9-4d3f-b5d1-e2f4c09e0b65",
+    "order": 6,
+    "title": "Impact Improvement: Now that you have thought hard about the future impact of the technology, what improvements would you like to make? List them below.",
+    "description": "If you think about an utopian and a dystopian scenario. If you think about the way this technology can change the world. If you think about the consequences of a different party buying your technology.  If you think about all that, what would you (want to) improve? In the technology? In context? In use?\r\n\r\nThe answers on questions 1-5 help you to gain insight into the potential impact of this technology in the future. The goal of these answers is not to provide you with a 'go' or ' no go' - decision. The goal is to make you think HOW you can improve the use of the technology. This can be by making changes to the technology or making changes to the context in which the technology is used, or making changes in the way the technology is used.",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632481464308
+    },
+    "improvementscan": true
+  },
+  {
+    "id": "questions/a1e38c51-86c9-479e-acb9-5e79cf1297c3",
+    "_key": "a1e38c51-86c9-479e-acb9-5e79cf1297c3",
+    "_rev": "_ej6v3iy--Z",
+    "category": "13f80891-ae97-4586-9658-0904266724ba",
+    "order": 1,
+    "title": "What is exactly the problem? Is it really a problem? Are you sure? ",
+    "description": "Can you exactly define what the challenge is? What problem (what 'pain') does this technology want to solve?  Can you make a clear definition of the problem? What 'pain' does this technology want to ease? Whose pain? Is it really a problem? For who? Will solving the problem make the world better? Are you sure? The problem definition will help you to determine and discuss what problem exactly you are solving and if it is a problem worth solving. ",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644240408122
+    },
+    "quickscan": true,
+    "courseSection": "e3b755cd-1a27-456d-940c-1af724dc5e64"
+  },
+  {
+    "id": "questions/6215eec4-71c7-4753-96a9-47d6eb0e676f",
+    "_key": "6215eec4-71c7-4753-96a9-47d6eb0e676f",
+    "_rev": "_ej6v3iy--a",
+    "category": "13f80891-ae97-4586-9658-0904266724ba",
+    "order": 2,
+    "title": "Are you sure that this technology is solving the RIGHT problem?",
+    "description": "Often there is a tendency to simplify a problem, so that it can be technically solved. Are you sure that the technology is solving the real problem? Are you sure that you are not only addressing the symptoms? Is this technology really the right solution for the problem? Did you try to find the deeper issues? Did you use the five whys technique (see frameworks below?).",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644240408123
+    },
+    "courseSection": "60696059-6f4f-4bfc-bc7a-133c8fe03db4"
+  },
+  {
+    "id": "questions/ea0dd18b-79d8-467f-a0d4-77bc656ab3ff",
+    "_key": "ea0dd18b-79d8-467f-a0d4-77bc656ab3ff",
+    "_rev": "_ej6v3iy--b",
+    "category": "13f80891-ae97-4586-9658-0904266724ba",
+    "order": 4,
+    "title": "What negative effects do you expect from this technology?",
+    "description": "Technology often bites back. It has the tendency to create negative effects you would not expect because of unpredictable user behaviour. People are unpredictable and as a result, often so is technology. Can you think about possible negative effects? Did you brainstorm to try and find such effects? Are there expected negative effects that you accept? If so, can you explain why?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644240408123
+    },
+    "courseSection": "dfb7a8ad-8640-4147-a67f-9dc451297d2d"
+  },
+  {
+    "id": "questions/ef6df427-ace3-413d-b142-5ff28e4e8f4a",
+    "_key": "ef6df427-ace3-413d-b142-5ff28e4e8f4a",
+    "_rev": "_ej6v3iy--c",
+    "category": "13f80891-ae97-4586-9658-0904266724ba",
+    "order": 5,
+    "title": "In what way is this technology contributing to a world you want to live in?",
+    "description": "Describe  the impact of the technology on the daily lives of people, in the short term and in the long term. Discuss how the technology, in a broader sense than solely the problem at hand, impacts society. Does the technology comply with your personal and/or professional values? Does it create a society you want to live in? A lot of professions have their own set of values like codes of conducts and ethical guidelines. Did you check? Does this technology comply? And how about your own set of values? Does the technology comply with what you think is right?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644240408123
+    },
+    "courseSection": "2ab8fef1-0386-4591-b4c3-d0fddf3dbdc0"
+  },
+  {
+    "id": "questions/2670c8fb-ff0a-45d8-a2b9-a76a6284a27f",
+    "_key": "2670c8fb-ff0a-45d8-a2b9-a76a6284a27f",
+    "_rev": "_ej6v3iy--d",
+    "category": "13f80891-ae97-4586-9658-0904266724ba",
+    "order": 3,
+    "title": "How is this technology going to solve the problem?",
+    "description": "Can you describe how the technology is going to solve the problem?  Can you explain what characteristics lead to the solution of the problem? Are you sure it is going to work? Why? Are you sure it really works? How do you know? Did you test it? Is it grounded in theory? Did you research it? Are you going to evaluate the outcomes in the future?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644240408123
+    },
+    "courseSection": "10322780-9282-4c52-b0b8-5b28fb0ec3e6"
+  },
+  {
+    "id": "questions/01dc4ae2-0c6c-4c6b-9872-2659f0cc3e88",
+    "_key": "01dc4ae2-0c6c-4c6b-9872-2659f0cc3e88",
+    "_rev": "_ej6v3iy--e",
+    "category": "13f80891-ae97-4586-9658-0904266724ba",
+    "order": 6,
+    "title": "Now that you have thought hard about the impact of this technology on society (by filling out the questions above), what improvements would you like to make to the technology? List them below.",
+    "description": "If you think about the real problem this technology is going to solve. If you think about the ability of this technology to solve the real problem. If you think about possible negative effects and whether this technology will contribute to a world you want to live in. If you think about all that, what improvements would you make? In technology? In context? In use?\r\n\r\nThe answers on questions 1-5 help you to gain insight into the impact of this technology on society. The goal of these answers is not to provide you with a 'go' or ' no go' - decision. The goal is to make you think HOW you can improve the impact of this technology. This can be by making changes to the technology or making changes to the context in which the technology is used, or making changes in the way the technology is used. ",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644240408123
+    },
+    "improvementscan": true,
+    "courseSection": "8c208e24-ab69-468d-ab1b-050ab758fbb7"
+  },
+  {
+    "id": "questions/4ef33760-0bd6-417b-ad37-735776bfd962",
+    "_key": "4ef33760-0bd6-417b-ad37-735776bfd962",
+    "_rev": "_ej6v3iy--f",
+    "category": "6cc30f61-2133-4afe-8faf-8f405c3120b8",
+    "order": 4,
+    "title": "Now that you have thought hard about the impact of your technology on human values, what improvements would you like to make to the technology? List them below.",
+    "description": "If you think about the impact of this technology on human values and needs. If you think about how this technology affects the identity of the user, the autonomy of the user (can the users make their own decisions?) and the health and well-being of the user.  If you think about all that, what improvement would you (want to) make? In the technology? In context? In use?\r\n\r\nThe answers on questions 1-3 help you to gain insight into the potential impact of this technology on human values. The goal of these answers is not to provide you with a 'go' or ' no go' - decision. The goal is to make you think HOW you can improve the use of the technology. This can be by making changes to the technology or making changes to the context in which the technology is used, or making changes in the way the technology is used.",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644244474965
+    },
+    "improvementscan": true,
+    "courseSection": "b0419e2c-29e3-4575-817a-50dad6dd3096"
+  },
+  {
+    "id": "questions/20710b63-f0e4-4cfe-9ee2-d93e426f5abf",
+    "_key": "20710b63-f0e4-4cfe-9ee2-d93e426f5abf",
+    "_rev": "_ej6v3iy--g",
+    "category": "6cc30f61-2133-4afe-8faf-8f405c3120b8",
+    "order": 3,
+    "title": "What is the effect of the technology on the health and/or well-being of  users?",
+    "description": "To help you answer this question think about sub questions like: \r\n\r\n- Can the technology be confusing, stressful, manipulative, distracting or frightening? \r\n- Can the technology cause pain or injuries? What are the effects of extreme use?\r\n- Does the technology has a positive impact on health and/or well-being? How?  ",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644244474965
+    },
+    "courseSection": "16730656-5118-4843-9c4e-648c1b716650"
+  },
+  {
+    "id": "questions/5b2c0518-dc13-408e-a42f-18c99a8b0e17",
+    "_key": "5b2c0518-dc13-408e-a42f-18c99a8b0e17",
+    "_rev": "_ej6v3iy--h",
+    "category": "63750f73-a8fe-4e88-9166-ded4409c79b0",
+    "order": 1,
+    "title": "Will everyone have access to the technology?",
+    "description": "Who will have access to this technology and who won’t? Will people or communities who don’t have access to this technology suffer a setback compared to those who do? What will that setback look like? What new differences will there be between the “haves” and “have-nots” of this technology?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644327747981
+    },
+    "courseSection": "fbbb0d13-29ec-4ce2-8280-43a601bd8dc5"
+  },
+  {
+    "id": "questions/4e893147-7c94-455f-9d33-15be64cd950c",
+    "_key": "4e893147-7c94-455f-9d33-15be64cd950c",
+    "_rev": "_ej6v3iy--i",
+    "category": "63750f73-a8fe-4e88-9166-ded4409c79b0",
+    "order": 3,
+    "title": "Does this technology make automatic decisions and how do you account for them?",
+    "description": "If this technology makes automatic decisions through algorithms or through machine learning can they be verified or explained? Can a decision be explained? If not, how do you know the decision of this technology is not biased and/or inclusive? Are there alternative procedures in place?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644327747982
+    },
+    "courseSection": "86097a1a-f39c-44bb-869f-fe9bfee899ad"
+  },
+  {
+    "id": "questions/c64aed9f-f46c-4f97-b817-8f01a9be6db4",
+    "_key": "c64aed9f-f46c-4f97-b817-8f01a9be6db4",
+    "_rev": "_ej6v3iy--j",
+    "category": "63750f73-a8fe-4e88-9166-ded4409c79b0",
+    "order": 5,
+    "title": "Does the team that creates the technology represent the diversity of our society?",
+    "description": "The design of technology is often a reflection of the people that are designing the technology. A diverse team provides the opportunity to see the technology in diverse ways. How diverse is this team? Do you see a team that is a representation of the target group? Is this team able to build an inclusive technology? ",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644327747983
+    },
+    "courseSection": "604c5ade-4766-4719-b141-3c9700c26820"
+  },
+  {
+    "id": "questions/0e287f20-4da2-4101-9fb8-69964cd81c54",
+    "_key": "0e287f20-4da2-4101-9fb8-69964cd81c54",
+    "_rev": "_ej6v3iy--k",
+    "category": "63750f73-a8fe-4e88-9166-ded4409c79b0",
+    "order": 6,
+    "title": "Now that you have thought hard about the inclusivity of the technology, what improvements would you like to make? List them below.",
+    "description": "If you think about accessibility to this technology. If you think about built in biases or automatic decisions that may be biased. If you think about who is benefitting from this technology and the diversity of the team that creates the technology. If you think about all that, what improvements would you (want to) make? In the technology? In context? In use?\r\n\r\nThe answers on questions 1-5 help you to gain insight into the potential impact of this technology when it comes to fairness. The goal of these answers is not to provide you with a 'go' or ' no go' - decision. The goal is to make you think HOW you can improve the use of the technology. This can be by making changes to the technology or making changes to the context in which the technology is used, or making changes in the way the technology is used.",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644327747983
+    },
+    "improvementscan": true,
+    "courseSection": "52f573e2-163f-4163-8c06-3684ba16bec6"
+  },
+  {
+    "id": "questions/d6f1cae9-3cd5-4c86-8e76-9371b9e13d5b",
+    "_key": "d6f1cae9-3cd5-4c86-8e76-9371b9e13d5b",
+    "_rev": "_ej6v3iy--l",
+    "category": "597fe019-ac75-448b-87d3-5518f2bd1dd5",
+    "order": 1,
+    "title": "Are you familiar with the fundamental shortcomings and pitfalls of data and do you take this sufficiently into account in the technology?",
+    "description": "There are fundamental issues with data. For example:\r\n\r\n- Data is always subjective;\r\n- Data collections are never complete;\r\n- Correlation and causation are tricky concepts;\r\n- Data collections are often biased;\r\n- Reality is way more complex than a million datapoints;\r\n\r\nAre you aware of these issues? How does the technology take these issues into account?\r\n\r\nWe strongly recommend to do crash course four to properly understand the pitfalls and shortcomings of data (and it is fun!).  ",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644399763800
+    },
+    "quickscan": true,
+    "courseSection": "03d429cb-ec6a-43bd-9d78-510fa25aebf0"
+  },
+  {
+    "id": "questions/279588b3-cd8a-426f-9f3a-f50ceb781ab2",
+    "_key": "279588b3-cd8a-426f-9f3a-f50ceb781ab2",
+    "_rev": "_ej6v3iy--m",
+    "category": "597fe019-ac75-448b-87d3-5518f2bd1dd5",
+    "order": 2,
+    "title": "How does the technology organize continuous improvement  when it comes to the use of data?",
+    "description": "Data and insights about data change over time. If you measure something, chances are that you will influence the thing you measure. Does the technology takes this into account and how? Are you aware of the risk of a self-fullfilling prophecy? Do you organize feedback on the data? Is the feedbackloop closed? How does the technology take this into account? How does the technology improve on the way it handles data?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644399763801
+    },
+    "courseSection": "5c35749c-3da8-424e-ab4c-b9e7604c2bb2"
+  },
+  {
+    "id": "questions/753dd1ea-c069-483b-b987-4f72fa4e5a33",
+    "_key": "753dd1ea-c069-483b-b987-4f72fa4e5a33",
+    "_rev": "_ej6v3iy--n",
+    "category": "597fe019-ac75-448b-87d3-5518f2bd1dd5",
+    "order": 3,
+    "title": "How will the technology keep the insights that it identifies with data sustainable over time?",
+    "description": "When using data to predict future behaviour, think about how sustainable these insights are: \r\n\r\n(1) what are the long term legal permissions to process the data? \r\n(2) can the data and used algorithms (if any) be kept current? \r\n(3) is the data available for a reasonable period of time in the future, even when the source generator(s) are discontinued or sold to a third party?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644399763801
+    },
+    "courseSection": "5205d940-37f8-4367-9f16-c5950e40eb95"
+  },
+  {
+    "id": "questions/93e350cd-ee45-4e86-a0a7-1ea4048f70b2",
+    "_key": "93e350cd-ee45-4e86-a0a7-1ea4048f70b2",
+    "_rev": "_ej6v3iy--o",
+    "category": "597fe019-ac75-448b-87d3-5518f2bd1dd5",
+    "order": 4,
+    "title": "In what way do you consider the fact that data is collected from the users?",
+    "description": "If the technology profits from the use or sale of user data, do the users share in that profit? What options are considered for giving users the right to share profits on their own data? Do you think users are treated fairly? Why?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644399763802
+    },
+    "courseSection": "c6521360-83f9-454c-a625-9ced6912d937"
+  },
+  {
+    "id": "questions/521dbc96-ec0a-4b78-950e-2eecd229e95e",
+    "_key": "521dbc96-ec0a-4b78-950e-2eecd229e95e",
+    "_rev": "_ej6v3iy--p",
+    "category": "597fe019-ac75-448b-87d3-5518f2bd1dd5",
+    "order": 5,
+    "title": "Now that you have thought hard about the impact of data on this technology, what improvements would you like to make? List them below.",
+    "description": "If you think about the limitations of data. Things like subjectivity, incomplete datasets and so on. If you think about the way new insights are handled. If you think about the sustainability of the collection of data or the data that is collected from the users. If you think about all that, what would you (want to) improve? In the technology? In context? In use?\r\n\r\nThe answers on questions 1-4 help you to gain insight into the potential impact of the use of data on this technology. The goal of these answers is not to provide you with a 'go' or ' no go' - decision. The goal is to make you think HOW you can improve the use of the technology. This can be by making changes to the technology or making changes to the context in which the technology is used, or making changes in the way the technology is used.",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644399763802
+    },
+    "improvementscan": true,
+    "courseSection": "859af87c-182b-46c9-8854-126d263bf5d0"
+  },
+  {
+    "id": "questions/0638670e-fcd1-4c7a-956d-5ec2ba2d792f",
+    "_key": "0638670e-fcd1-4c7a-956d-5ec2ba2d792f",
+    "_rev": "_ej6v3iy--q",
+    "category": "48146910-6440-417c-b272-fc4a4446d7db",
+    "order": 1,
+    "title": "In what way is the direct and indirect energy use of this technology taken into account? ",
+    "description": "One of the most prominent impacts on sustainability is energy efficiency. Consider what service you want this technology to provide and how this could be achieved with a minimal use of energy. Are improvements possible?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644402559732
+    },
+    "quickscan": true,
+    "courseSection": "070c7bf9-c8a3-480b-b863-53dc51bd1d5e"
+  },
+  {
+    "id": "questions/dad3122e-d3b1-46a6-b729-b92014c1476a",
+    "_key": "dad3122e-d3b1-46a6-b729-b92014c1476a",
+    "_rev": "_ej6v3iy--r",
+    "category": "48146910-6440-417c-b272-fc4a4446d7db",
+    "order": 2,
+    "title": "Do you think alternative materials could have been considered in the technology?",
+    "description": "What materials are used in this technology? The materials used in this technology have an impact on resource availability and end-of-life recycling options. Could alternative materials be considered?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644402559732
+    },
+    "courseSection": "15d68c9a-ee47-4fda-a544-0d7fa999b8ad"
+  },
+  {
+    "id": "questions/ba2c17ea-2add-40ea-8307-c81f9cdcaa32",
+    "_key": "ba2c17ea-2add-40ea-8307-c81f9cdcaa32",
+    "_rev": "_ej6v3iy--s",
+    "category": "48146910-6440-417c-b272-fc4a4446d7db",
+    "order": 3,
+    "title": "Do you think the lifespan of the technology is realistic?  ",
+    "description": "Designing for “products that last” is an effective sustainable strategy. In what way is this technology and/or its separate modules designed to last or be repaired?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644402559733
+    },
+    "courseSection": "906541c5-fbc7-4aaf-86f9-d04d362fe99a"
+  },
+  {
+    "id": "questions/452788db-3e7e-489d-9fb7-ff43d0fe58b6",
+    "_key": "452788db-3e7e-489d-9fb7-ff43d0fe58b6",
+    "_rev": "_ej6v3iy--t",
+    "category": "48146910-6440-417c-b272-fc4a4446d7db",
+    "order": 4,
+    "title": "What is the “hidden impact” of the technology in the whole chain?",
+    "description": "Technology has a direct impact on sustainability (for example, by the energy that it consumes), but quite likely a much larger indirect impact. There is an impact upstream (all the actions by suppliers that are needed to make the technology happen) and downstream (everything that happens after the user is done with using the technology). Together they form the “hidden impact.”  What actions could you take to positively influence this “hidden impact?\"",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644402559733
+    },
+    "courseSection": "d275bb9f-4835-41f3-b123-d473e966055f"
+  },
+  {
+    "id": "questions/a6a0bf77-c069-4f70-90a2-e674caf1dc23",
+    "_key": "a6a0bf77-c069-4f70-90a2-e674caf1dc23",
+    "_rev": "_ej6v3iy--u",
+    "category": "48146910-6440-417c-b272-fc4a4446d7db",
+    "order": 5,
+    "title": "Now that you have thought hard about the sustainability of this technology, what improvements would you like to make? List them below.",
+    "description": "If you think about the direct and indirect energy use and the materials that are used in the technology. If you think about the lifespan of the technology and the hidden environmental impact of the technology. If you think about all that, what improvements would you (want to) make? In the technology? In context? In use?\r\n\r\nThe answers on questions 1-4 help you to gain insight into the potential impact of this technology on the environment. The goal of these answers is not to provide you with a 'go' or ' no go' - decision. The goal is to make you think HOW you can improve the use of the technology. This can be by making changes to the technology or making changes to the context in which the technology is used, or making changes in the way the technology is used.",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644402559733
+    },
+    "improvementscan": true,
+    "courseSection": "e7a24a0c-29ed-45d0-b933-91f4f97f37bf"
+  },
+  {
+    "id": "questions/0fbca88e-c1d9-4602-aac0-dd21495bbf1a",
+    "_key": "0fbca88e-c1d9-4602-aac0-dd21495bbf1a",
+    "_rev": "_ej6v3iy--v",
+    "category": "6cc30f61-2133-4afe-8faf-8f405c3120b8",
+    "order": 1,
+    "title": "How is the identity of the (intended) users affected by the technology?",
+    "description": "To help you answer this question think about sub questions like: \r\n\r\n- If two friends use your product, how could it enhance or detract from their relationship?\r\n- Does your product create new ways for people to interact?\r\n- Does your product fill or change a role previously filled by a person?\r\n- Can the technology be perceived as stigmatising? \r\n- Does the technology imply or impose a certain belief or world view? \r\n- Does the technology affects users' dignity? \r\n- Is the technology in line with the person the user wants to be perceived as?\r\n- Does the technology empower people? In what way?\r\n- Does the technology change people? In what way?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1649319330587
+    },
+    "quickscan": true,
+    "courseSection": "63f06f1b-1fe6-463f-b26b-d67cdebfc837"
+  },
+  {
+    "id": "questions/146e58fa-8749-4407-9f60-64c97cbaa72e",
+    "_key": "146e58fa-8749-4407-9f60-64c97cbaa72e",
+    "_rev": "_ej6v3iy--w",
+    "category": "63750f73-a8fe-4e88-9166-ded4409c79b0",
+    "order": 4,
+    "title": "Is everyone benefitting from the technology or only a a small group? Do you see this as a problem? Why/why not?",
+    "description": "How great is the disruptive impact on current social structures and economic stability? What existing social relations will be disturbed and what economic activities will be reduced? Are new social relations and economical opportunities replacing the old ones or is only a small group benefitting from the new technology?\r\nDid you think about how cultural habits might change how your product is used? Or how your product might change cultural habits?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1649320284347
+    },
+    "courseSection": "5f7a36b2-1187-41ec-a8af-90c2f8134f12"
+  },
+  {
+    "id": "questions/5b769acf-29d3-436b-9cfd-3c2fb8b40f1b",
+    "_key": "5b769acf-29d3-436b-9cfd-3c2fb8b40f1b",
+    "_rev": "_ej6v3iy--x",
+    "category": "63750f73-a8fe-4e88-9166-ded4409c79b0",
+    "order": 2,
+    "title": "Does this technology have a built-in bias?",
+    "description": "Do a brainstorm. Can you find a built-in bias in this technology? Maybe because of the way the data was collected, either by personal bias, historical bias, political bias or a lack of diversity in the people responsible for the design of the technology? How do you know this is not the case? Be critical. Be aware of your own biases.\r\n\r\nTip: pretend the opposite of your assumptions about your core user are true - how does that change your product?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1649322357252
+    },
+    "quickscan": true,
+    "courseSection": "98bf8db5-2d0b-4faa-9a93-347068aa50bc"
+  },
+  {
+    "id": "questions/a1373949-8bdc-4089-b5cd-71c76f3e58ca",
+    "_key": "a1373949-8bdc-4089-b5cd-71c76f3e58ca",
+    "_rev": "_ej6v3iy--y",
+    "category": "6cc30f61-2133-4afe-8faf-8f405c3120b8",
+    "order": 2,
+    "title": "How does the technology influence the users' autonomy?",
+    "description": "To help you answer this question think about sub questions like: \r\n\r\n- Does the technology allow users to make their own decisions or are decisions made for the user? \r\n- Does the technology make users dependent? On the technology? Or on others? \r\n- Is the technology addictive? Is it easy to disconnect?\r\n- Do users need someone else to use the technology?\r\n- Does the technology empower users to make better decisions? Why?\r\n- In what situations might it be inappropriate to use your product? How do you help users avoid that?",
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1649322838186
+    },
+    "courseSection": "cd421199-c0fe-4c99-b34a-85a5e4ba9747"
+  },
+  {
+    "id": "questions/376f6ff4-bcd2-4498-8dbe-7b5b053a6eb8",
+    "_key": "376f6ff4-bcd2-4498-8dbe-7b5b053a6eb8",
+    "_rev": "_ej6v3iy--z",
+    "category": "297664d4-efe9-4d3f-b5d1-e2f4c09e0b65",
+    "order": 1,
+    "title": "What could possibly happen with this technology in the future?",
+    "description": "Discuss this quickly and note your first thoughts here. Think about what happens when 100 million people use your product. How could communities, habits and norms change?",
+    "quickscan": true,
+    "log": {
+      "changedOn": 1649323255679,
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223"
+    },
+    "courseSection": null
+  },
+  {
+    "id": "questions/1e200202-6c12-44cb-9437-23c1a6d1b6bd",
+    "_key": "1e200202-6c12-44cb-9437-23c1a6d1b6bd",
+    "_rev": "_fDejowm---",
+    "title": "How does the EdTech impact self-determination of students and pupils?",
+    "description": "<strong>The following sub-questions will help you answer the main question!</strong>\r\n<ul>\r\n<li>Does the technology allow students to make their own decisions or are decisions made for the student?</li>\r\n<li>Does the technology make students dependent? On the technology? Or on others?</li>\r\n<li>Does the technology shape undesirable behavior? Is it addictive even? Is it easy to disconnect?</li>\r\n<li>Do students need someone else to use the technology?</li>\r\n<li>In what way does the technology empower students to make better decisions? Why?</li></ul>",
+    "courseSection": null,
+    "category": "4530c712-f4eb-42e0-8ee4-9b834570f76e",
+    "order": 1,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667906018301,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1667905362731
+    }
+  },
+  {
+    "id": "questions/f7726073-d8e4-4900-8038-47d9348a4476",
+    "_key": "f7726073-d8e4-4900-8038-47d9348a4476",
+    "_rev": "_fDejowm--_",
+    "title": "How does the EdTech impact the educational independence and freedom of the institution?",
+    "description": "<strong>The following sub-questions will help you answer the main question!</strong>\r\n<ul>\r\n<li>In what way does the technology determine the structure of the teaching?</li>\r\n<li>In what way does the technology change the dynamic on campus and teacher – student relationships?</li>\r\n<li>How is the distinctive character and/or convictions of the institution influenced?</li>\r\n</ul>\r\n",
+    "courseSection": null,
+    "category": "4530c712-f4eb-42e0-8ee4-9b834570f76e",
+    "order": 3,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667906018302,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1667905954739
+    }
+  },
+  {
+    "id": "questions/57d7e3d3-cda1-42b3-a12e-2033e512d873",
+    "_key": "57d7e3d3-cda1-42b3-a12e-2033e512d873",
+    "_rev": "_fDejowm--A",
+    "title": "How does the EdTech impact self-determination of teachers?",
+    "description": "<strong>The following sub-questions will help you answer the main question!</strong>\r\n<ul>\r\n<li>Does the technology allow teachers to make their own decisions or are decisions made for the teacher?</li>\r\n<li>Does the technology make teachers dependent? On the technology? Or on others?</li>\r\n<li>Do teachers need someone else to use the technology?</li>\r\n<li>In what way does the technology empower teachers to make better decisions? Why?</li>\r\n<li>Do you believe that the restrictions in self-determination are in balance with the benefits for the educational process? Why?</li>\r\n</ul>\r\n",
+    "courseSection": null,
+    "category": "4530c712-f4eb-42e0-8ee4-9b834570f76e",
+    "order": 2,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667906268583,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1667905954738
+    }
+  },
+  {
+    "id": "questions/58a120ed-173e-4e20-a6d1-5ca516e18c2c",
+    "_key": "58a120ed-173e-4e20-a6d1-5ca516e18c2c",
+    "_rev": "_fDejowm--B",
+    "title": "Now that you have thought hard about the impact of this educational technology (by filling out the questions above), what improvements would you like to make to the technology? List them below.",
+    "description": "If you think about how this new impacts the self-determination of students and teachers. If you think about the impact on educational independence.<br>\r\n<br>\r\nIf you think about all that, what improvements would you make? In technology? In context? In use? The answers on questions 1-3 help you to gain insight into the impact of this educational technology. The goal of these answers is not to provide you with a 'go' or ' no go' - decision. The goal is to make you think HOW you can improve the impact of this technology. This can be by making changes to the technology or making changes to the context in which the technology is used, or making changes in the way the technology is used.",
+    "courseSection": null,
+    "category": "4530c712-f4eb-42e0-8ee4-9b834570f76e",
+    "order": 4,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667907021945,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1667906018302
+    }
+  },
+  {
+    "id": "questions/7794d033-7cb2-48b7-8bf9-3318138e61e6",
+    "_key": "7794d033-7cb2-48b7-8bf9-3318138e61e6",
+    "_rev": "_fDejuIW--D",
+    "title": "How will this new technology affect Meaningful Contact in your institution?",
+    "description": "<strong>The following sub-questions will help you answer the main question!</strong>\r\n<ul>\r\n<li>Does encouraging meaningful contact currently in our educational institution require a technological device or application?</li>\r\n<li>Are teachers and students understanding the goal of the curriculum?</li>\r\n<li>Is this tool making this goal more clear to both parties?</li>\r\n<li>What interactions between students and teachers have been disincentivized?</li>\r\n<li>Is there a need for closer teacher-student interactions that are lighthearted?</li>\r\n<li>What kind of curriculum is this tool not well-suited for? Will the tool separate students from their teachers digitally?</li>\r\n<li>Can the tool be re-appropriated to bring them closer together?</li>\r\n</ul>",
+    "courseSection": null,
+    "category": "39bd3f96-5490-4962-813d-41e42291de41",
+    "order": 1,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667906985017,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1666871333210
+    }
+  },
+  {
+    "id": "questions/62cdd615-30a8-49d2-8d1c-06904322254b",
+    "_key": "62cdd615-30a8-49d2-8d1c-06904322254b",
+    "_rev": "_fDejuIW--E",
+    "title": "How will this new technology affect Social Cohesion in your institution?",
+    "description": "<strong>The following sub-questions will help you answer the main question!</strong>\r\n<ul>\r\n<li>Does encouraging social cohesion currently in our educational institution require a technological device or application?</li>\r\n<li>Do instructors understand how to work with both the EdTech tool in a social and technical way?</li>\r\n<li>How might current socially driven educational practices suffer or become worse from the implementation of this tool.</li>\r\n<li>Is it viable to increase screen-time in the classroom or lecture currently in a way that incentivizes socializing?</li>\r\n<li>Is this technical solution needed to increase socializing effectively? How can our instructors obtain the right competencies</li>to use these edtech tools for social cohesion?\r\n</ul>",
+    "courseSection": null,
+    "category": "39bd3f96-5490-4962-813d-41e42291de41",
+    "order": 2,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667906985017,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1666871333211
+    }
+  },
+  {
+    "id": "questions/41567ad8-ca0a-491f-bdb9-7f755273c8b6",
+    "_key": "41567ad8-ca0a-491f-bdb9-7f755273c8b6",
+    "_rev": "_fDejuIW--F",
+    "title": "How will this new technology affect Well-Being in your institution?",
+    "description": "<strong>The following sub-questions will help you answer the main question!</strong>\r\n<ul>\r\n<li>In what ways can this tool enable students to be self-reflective?</li>\r\n<li>How can instructors shape this interaction?</li>\r\n<li>Are all the features within the EdTech tool needed?</li>\r\n<li>Can some be removed for the benefit of our students’ well-being?</li>\r\n<li>Does the tool have any pedagogical or didactic research behind its features or methods?</li>\r\n<li>In what ways is competition between learners impacted by this application?</li>\r\n<li>Is the impact beneficial to the learning environment?</li>\r\n<li>Does this tool clearly communicate to students and teachers what data is monitored and recorded?</li>\r\n</ul>",
+    "courseSection": null,
+    "category": "39bd3f96-5490-4962-813d-41e42291de41",
+    "order": 3,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667906985017,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1666871333211
+    }
+  },
+  {
+    "id": "questions/a268ffd3-10d1-414e-a947-b5ec732ac5ce",
+    "_key": "a268ffd3-10d1-414e-a947-b5ec732ac5ce",
+    "_rev": "_fDejuIW--G",
+    "title": "Now that you have thought hard about the impact of this educational technology (by filling out the questions above), what improvements would you like to make to the technology? List them below.",
+    "description": "If you think about how this new technology will affect Meaningful Contact in your institution? If you think about how this new technology will affect Social Cohesion in your institution? If you think about how this new technology will affect Well-Being in your institution?<br>\r\n<br>\r\nIf you think about all that, what improvements would you make? In technology? In context? In use? The answers on questions 1-3 help you to gain insight into the impact of this technology on society. The goal of these answers is not to provide you with a 'go' or ' no go' - decision. The goal is to make you think HOW you can improve the impact of this technology. This can be by making changes to the technology or making changes to the context in which the technology is used, or making changes in the way the technology is used.",
+    "courseSection": null,
+    "category": "39bd3f96-5490-4962-813d-41e42291de41",
+    "order": 4,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667906985018,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1666871333211
+    }
+  },
+  {
+    "id": "questions/bda668d2-d1da-4141-a78b-c17b34df6558",
+    "_key": "bda668d2-d1da-4141-a78b-c17b34df6558",
+    "_rev": "_fDejxMu---",
+    "title": "What is the challenge at hand? What problem (what 'pain') does this educational technology want to solve?",
+    "description": "<strong>The following sub-questions will help you answer the main question!</strong><br>\r\nThis EdTech is designed to solve a problem. That is why it is important to exactly define which problem this technology is going to solve.\r\n\r\n<ul>\r\n<li>Can you make a clear definition of the problem?</li>\r\n<li>What 'pain' does this technology want to ease? Whose pain?</li>\r\n</ul>\r\nThe problem definition will help you to determine and discuss if you are solving the right problem.\r\n",
+    "courseSection": null,
+    "category": "ce587ba6-84f9-490f-b72a-976837a58bad",
+    "order": 1,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667906700320,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1666871732431
+    }
+  },
+  {
+    "id": "questions/5e749f51-67fc-4ce5-81e2-b897c92d9053",
+    "_key": "5e749f51-67fc-4ce5-81e2-b897c92d9053",
+    "_rev": "_fDejxMu--_",
+    "title": "What negative effects do you expect from this educational technology?",
+    "description": "<strong>The following sub-questions will help you answer the main question!</strong><br>\r\nTechnology often bites back. It has the tendency to create negative effects you would not expect because of unpredictable user behaviour. People are unpredictable and as a result, so is technology. \r\n<ul>\r\n<li>Can you think about possible negative effects? Did you brainstorm to find effects?</li>\r\n<li>Are there negative effects that you accept? If so, can you explain why?</li>\r\n</ul>",
+    "courseSection": null,
+    "category": "ce587ba6-84f9-490f-b72a-976837a58bad",
+    "order": 4,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667906700321,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1666871732433
+    }
+  },
+  {
+    "id": "questions/601de4bb-46f3-4d5b-8a10-7d6cb35e1545",
+    "_key": "601de4bb-46f3-4d5b-8a10-7d6cb35e1545",
+    "_rev": "_fDejxMu--A",
+    "title": "Can you indicate why you are sure that this educational technology is solving the right problem?",
+    "description": "<strong>The following sub-questions will help you answer the main question!</strong><br>\r\nIn technology there is a tendency to simplify a problem, so that it can be technically solved.\r\n\r\n<ul>\r\n<li>Are you sure that this technology is solving the real problem?</li>\r\n<li>Are you sure that you are not only addressing the symptoms?</li>\r\n<li>Is this technology really the right solution for the problem?</li>\r\n<li>Did you try to find the deeper issues? Did you consider using the five whys technique?</li>\r\n</ul>",
+    "courseSection": null,
+    "category": "ce587ba6-84f9-490f-b72a-976837a58bad",
+    "order": 2,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667906700320,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1666871732432
+    }
+  },
+  {
+    "id": "questions/f3d1bd3b-e110-45c6-92db-a6612f4dbb8b",
+    "_key": "f3d1bd3b-e110-45c6-92db-a6612f4dbb8b",
+    "_rev": "_fDejxMu--B",
+    "title": "How is this educational technology going to solve the problem?",
+    "description": "<strong>The following sub-questions will help you answer the main question!</strong><br>\r\n<ul>\r\n<li>This technology is going to solve a problem but do you know how?</li>\r\n<li>Can you explain what characteristics lead to the solution of the problem?</li>\r\n<li>Are you sure it is going to work? Why?</li>\r\n<li>Are you sure it really works? How do you know? Did you test it? Is it grounded in theory?</li>\r\n<li>How are you going to evaluate the outcomes?</li>\r\n</ul>",
+    "courseSection": null,
+    "category": "ce587ba6-84f9-490f-b72a-976837a58bad",
+    "order": 3,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667906700320,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1666871732432
+    }
+  },
+  {
+    "id": "questions/a1f16e2d-7115-4853-8452-a0c2d68efdfa",
+    "_key": "a1f16e2d-7115-4853-8452-a0c2d68efdfa",
+    "_rev": "_fDejxMu--D",
+    "title": "Now that you have thought hard about the impact of this educational technology, what improvements would you like to make? List them below.",
+    "description": "If you think about the real problem this technology is going to solve. If you think about the ability of this technology to solve the real problem. If you think about possible negative effects.<br>\r\n<br>If you think about all that, what improvements would you make? In technology? In context? In use? The answers on questions 1-4 help you to gain insight into the impact of this educational technology. The goal of these answers is not to provide you with a 'go' or ' no go' - decision. The goal is to make you think HOW you can improve the impact of this technology. This can be by making changes to the technology or making changes to the context in which the technology is used, or making changes in the way the technology is used.",
+    "courseSection": null,
+    "category": "ce587ba6-84f9-490f-b72a-976837a58bad",
+    "order": 5,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667907036624,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1666871732433
+    }
+  },
+  {
+    "id": "questions/cc1a3be5-a07d-43fd-b436-67a1f3a260b6",
+    "_key": "cc1a3be5-a07d-43fd-b436-67a1f3a260b6",
+    "_rev": "_fDej1AG---",
+    "title": "How does this new tool impact inclusivity in your institution? \r\n",
+    "description": "<strong>The following sub-questions will help you answer the main question!</strong>\r\n<ul>\r\n<li>Does the tool enhance inclusivity amongst learner groups within the institution?</li>\r\n<li>Are there more people included in the use of this tool?</li>\r\n<li>Can you make a list of those stakeholders?</li>\r\n<li>Who is still excluded? Why?</li>\r\n<li>Is learning material-open access with this tool?</li>\r\n<li>How much of it is open access?</li>\r\n<li>What type of accessibility is available within this tool?</li>\r\n<li>What kind of accessibility tools are available?</li>\r\n<li>Does the tool enable new connections to other systems?</li>\r\n<li>Will this tool’s data connect to new databases or new processes?</li>\r\n<li>Are there open access to API’s or LTI based work?</li>\r\n</ul>",
+    "courseSection": null,
+    "category": "eb83decb-46d0-4c90-83d7-3f8e559f2f66",
+    "order": 3,
+    "log": {
+      "changedOn": 1667907180421,
+      "createdOn": 1667907180421,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9"
+    }
+  },
+  {
+    "id": "questions/184748ca-f9de-48ab-89d1-6f6f09896b58",
+    "_key": "184748ca-f9de-48ab-89d1-6f6f09896b58",
+    "_rev": "_fDej1AG--_",
+    "title": "How does this tool impact the equal opportunity in the institution? \r\n",
+    "description": "<strong>The following sub-questions will help you answer the main question!</strong>\r\n<ul>\r\n<li>Where does equal opportunity need to be addressed within your institution?</li>\r\n<li>Is there a digital divide (<a href=\"https://www.emerald.com/insight/content/doi/10.1108/14684520110410517/full/html\" target=\"_blank\">CITE</a>) within your own course of learners? Does this tool help alleviate that divide or make it larger?</li>\r\n<li>When does this tool enable or enhance equal opportunity amongst the group of learners? Who benefits the least from this tool?</li>\r\n<li>Does this school provide equal opportunity to use this tool with a sufficient device?</li>\r\n<li>Does equal opportunity amongst learners in your institution require a technical solution? Could this tool be part of the problem?</li>\r\n<li>Does the new technology require stronger or more advanced hardware to function correctly or effectively?</li>\r\n<li>How can this tool benefit the group that is most disadvantaged?</li>\r\n<li>Where does the tool fail to create more equality amongst learners?</li>\r\n</ul>",
+    "courseSection": null,
+    "category": "eb83decb-46d0-4c90-83d7-3f8e559f2f66",
+    "order": 2,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667907421905,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1667907180421
+    }
+  },
+  {
+    "id": "questions/3da2d7f8-519f-40b1-b159-2581aa27df49",
+    "_key": "3da2d7f8-519f-40b1-b159-2581aa27df49",
+    "_rev": "_fDej1AG--A",
+    "title": "How does this new edtech tool impact Equal Treatment in your institution?",
+    "description": "<strong>The following sub-questions will help you answer the main question!</strong>\r\n<ul>\r\n<li>Is the tool going to inhibit students from seeing each other at the same level or ‘eye-to-eye’? Can the tool bring students to this similar level through different usages?</li>\r\n<li>Does the teachers social interactions with students become more restricted or narrowed? What social interactions need to be alleviated or loosened in order to enable equal treatment to all?</li>\r\n<li>Where does equal treatment currently need improvement?</li>\r\n<li>Does the tool improve the understanding of equal treatment in your institution?</li>\r\n<li>Where does the tool challenge your definition or understanding of equal treatment in your institution?</li>\r\n<li>Where is it enhanced and where is it restricted or worsened?</li>\r\n</ul>",
+    "courseSection": null,
+    "category": "eb83decb-46d0-4c90-83d7-3f8e559f2f66",
+    "order": 1,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667907488520,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1667907180420
+    }
+  },
+  {
+    "id": "questions/1b4e37c7-9b61-440c-8a76-61b850da2cd2",
+    "_key": "1b4e37c7-9b61-440c-8a76-61b850da2cd2",
+    "_rev": "_fDej1AG--B",
+    "title": "Now that you have thought hard about the impact of this educational technology, what improvements would you like to make? List them below.",
+    "description": "If you think about equal treatment, equal opportunities and inclusivity.<br>\r\n<br>If you think about all that, what improvements would you make? In technology? In context? In use? The answers on questions 1-3 help you to gain insight into the impact of this educational technology. The goal of these answers is not to provide you with a 'go' or ' no go' - decision. The goal is to make you think HOW you can improve the impact of this technology. This can be by making changes to the technology or making changes to the context in which the technology is used, or making changes in the way the technology is used.",
+    "courseSection": null,
+    "category": "eb83decb-46d0-4c90-83d7-3f8e559f2f66",
+    "order": 4,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667915392575,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1667915364523
+    }
+  }
+]

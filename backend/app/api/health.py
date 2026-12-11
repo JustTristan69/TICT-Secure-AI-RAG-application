@@ -5,8 +5,8 @@ from app.vectorstore.knowledge_store import KnowledgeStore
 from app.database.mongo_repository import MongoRepository
 
 
-def configure(embedding: EmbeddingClient, chat: ChatClient, store: KnowledgeStore,
-              repository: MongoRepository) -> APIRouter:
+def configure(embedding, chat: ChatClient, store: KnowledgeStore,
+              repository: MongoRepository, embedding_mode: str = "ollama") -> APIRouter:
     router = APIRouter(prefix="/api", tags=["health"])
 
     @router.get("/health")
@@ -27,8 +27,10 @@ def configure(embedding: EmbeddingClient, chat: ChatClient, store: KnowledgeStor
         return {
             "backend": True,
             "ollama": embedding_status["ollama"] or chat_status["ollama"],
+            "embedding_mode": embedding_mode,
             "embedding_model": embedding_status["embedding_model"],
             "chat_model": chat_status["chat_model"],
+            "qdrant_collection": store.collection,
             "qdrant": qdrant,
             "mongodb": mongo,
             "knowledge_chunks": count,

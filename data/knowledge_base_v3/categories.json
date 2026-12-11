@@ -1,0 +1,907 @@
+[
+  {
+    "id": "categories/0f72984c-8af4-426c-892a-992c07dda40a",
+    "_key": "0f72984c-8af4-426c-892a-992c07dda40a",
+    "_rev": "_fDeWJkW---",
+    "name": "privacy",
+    "title": "Privacy",
+    "description": "Are you considering the privacy & personal data of the users of your technology?",
+    "introduction": null,
+    "links": [
+      {
+        "header": "Videos / Podcasts",
+        "links": [
+          {
+            "title": "Pizza order (privacy awareness campaign)",
+            "href": "https://www.youtube.com/watch?v=-4LtYMNl4yw"
+          },
+          {
+            "title": "Privacy by Design by Ann Cavoukian",
+            "href": "https://www.youtube.com/watch?v=7_TbOJmz6BA"
+          },
+          {
+            "title": "Brief explanation GDPR",
+            "href": "https://www.youtube.com/watch?v=j6wwBqfSk-o"
+          },
+          {
+            "title": "Summary GDPR",
+            "href": "https://www.youtube.com/watch?v=Assdm6fIHlE"
+          },
+          {
+            "title": "TED talk future of your personal data",
+            "href": "https://www.youtube.com/watch?v=JIo-V0beaBw"
+          }
+        ]
+      },
+      {
+        "header": "Frameworks",
+        "links": [
+          {
+            "title": "General Data Protection Regulation",
+            "href": "https://eur-lex.europa.eu/eli/reg/2016/679/oj"
+          },
+          {
+            "title": "European Convention on Human Rights",
+            "href": "https://eur-lex.europa.eu/legal-content/en/TXT/?uri=CELEX%3A31995L0046"
+          },
+          {
+            "title": "European Convention on Human Rights",
+            "href": "https://www.echr.coe.int/Documents/Convention_ENG.pdf"
+          },
+          {
+            "title": "English translation Dutch Constitution",
+            "href": "https://www.government.nl/documents/regulations/2012/10/18/the-constitution-of-the-kingdom-of-the-netherlands-2008"
+          }
+        ]
+      },
+      {
+        "header": "Policy Documents",
+        "links": [
+          {
+            "title": "Documents of the European Data Protection Board",
+            "href": "https://edpb.europa.eu"
+          },
+          {
+            "title": "Opinion Documents of the Article 29 Working Party",
+            "href": "https://ec.europa.eu/justice/article-29/documentation/opinion-recommendation/index_en.htm"
+          },
+          {
+            "title": "Opinion Documents of the Dutch Data Protection Authority",
+            "href": "https://autoriteitpersoonsgegevens.nl/en"
+          },
+          {
+            "title": "OECD privacy guidelines",
+            "href": "https://www.oecd.org/sti/ieconomy/privacy-guidelines.htm"
+          }
+        ]
+      },
+      {
+        "header": "Case law",
+        "links": [
+          {
+            "title": "Case Law of the European Court of Justice (ECJ)",
+            "href": "https://Curia.europa.eu"
+          },
+          {
+            "title": "Case Law of the European Court of Human Rights (ECtHR)",
+            "href": "https://hudoc.echr.coe.int/"
+          },
+          {
+            "title": "Case Law of the Courts in the Netherlands",
+            "href": "https://www.rechtspraak.nl"
+          }
+        ]
+      },
+      {
+        "header": "Books / Papers",
+        "links": [
+          {
+            "title": "Pdf of Privacy by Design Strategies",
+            "href": "https://www.cs.ru.nl/~jhh/publications/pds-booklet.pdf"
+          },
+          {
+            "title": "Christos Giakoumopoulos, Giovanni Buttarelli & Michael O’Flaherty (eds)., Handbook on European data protection law (Publications Office of the European Union 2018).",
+            "href": "https://fra.europa.eu/en/publication/2018/handbook-european-data-protection-law"
+          },
+          {
+            "title": "European Data Protection Supervisor, Privacy and competitiveness in the age of big data: The interplay between data protection, competition law and consumer protection in the Digital Economy (2014).",
+            "href": "https://edps.europa.eu/data-protection/our-work/publications/opinions/privacy-and-competitiveness-age-big-data_en"
+          },
+          {
+            "title": "Maja Brkan, Do Algorithms Rule the World? Algorithmic Decision-Making in the Framework of the GDPR and Beyond (2018)",
+            "href": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3124901"
+          },
+          {
+            "title": "Gellert, Raphael, Data Protection and Notions of Information: A Conceptual Exploration (June 11, 2018)",
+            "href": "https://ssrn.com/abstract=3284493"
+          },
+          {
+            "title": "Nina Gerber, Paul Gerber and Melanie Volkamer, ‘Explaining the privacy paradox: A systematic review of literature investigating privacy attitude and behavior’, Computers & Security 77 (2018)",
+            "href": "https://www.sciencedirect.com/science/article/pii/S0167404818303031"
+          },
+          {
+            "title": "Tal Z. Zarsky, ‘Incompatible: The GDPR in the Age of Big Data’, 4(2) Seton Hall Law Review 47 (2017).",
+            "href": "https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3022646"
+          },
+          {
+            "title": "Koops, Bert-Jaap, Privacy Spaces (April 5, 2018). 121 West Virginia Law Review 611 (2018); Tilburg Law School Research",
+            "href": "https://ssrn.com/abstract=3157169"
+          },
+          {
+            "title": "Solove, Daniel J., 'I've Got Nothing to Hide' and Other Misunderstandings of Privacy. San Diego Law Review, Vol. 44, p. 745, 2007; GWU Law School Public Law Research Paper No. 289.",
+            "href": "https://ssrn.com/abstract=998565"
+          },
+          {
+            "title": "Solove, Daniel J., A Taxonomy of Privacy. University of Pennsylvania Law Review, Vol. 154, No. 3, p. 477, January 2006; GWU Law School Public Law Research Paper No. 129.",
+            "href": "https://ssrn.com/abstract=667622"
+          },
+          {
+            "title": "Korff, Douwe and Georges, Marie, The Data Protection Officer Handbook (July 30, 2019). The Data Protection Officer Handbook, 2019.",
+            "href": "https://ssrn.com/abstract=3428957"
+          }
+        ]
+      }
+    ],
+    "order": 3,
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632471171060
+    },
+    "enabled": true,
+    "branch": "default"
+  },
+  {
+    "id": "categories/297664d4-efe9-4d3f-b5d1-e2f4c09e0b65",
+    "_key": "297664d4-efe9-4d3f-b5d1-e2f4c09e0b65",
+    "_rev": "_fDeWJkW--A",
+    "name": "future",
+    "title": "Future",
+    "description": "Did you consider future impact?",
+    "introduction": null,
+    "links": [
+      {
+        "header": "Articles / Websites",
+        "links": [
+          {
+            "title": "What Is Futures Literacy and Why Is It Important",
+            "href": "https://medium.com/copenhagen-institute-for-futures-studies/what-is-futures-literacy-and-why-is-it-important-a27f24b983d8"
+          },
+          {
+            "title": "Speculative design",
+            "href": "https://www.invisionapp.com/inside-design/speculative-design/"
+          },
+          {
+            "title": "Social media future",
+            "href": "https://www.nytimes.com/interactive/2019/11/30/opinion/social-media-future.html"
+          },
+          {
+            "title": "Over scenarioplanning: hoe verhalen kunnen helpen je voor te bereiden op de toekomst (in Dutch)",
+            "href": "https://decorrespondent.nl/11439/de-toekomst-is-onzeker-en-dat-is-maar-goed-ook/1333243189575-4e7cd728"
+          },
+          {
+            "title": "The Future We Want, seen from a student perspective",
+            "href": "https://www.oecd.org/education/2030-project/"
+          },
+          {
+            "title": "This is how design fiction could shape a sustainable (real) future | World Economic Forum",
+            "href": "https://www.weforum.org/agenda/2021/11/what-is-design-fiction-and-how-can-it-shape-the-real-future/"
+          }
+        ]
+      },
+      {
+        "header": "Books / Papers",
+        "links": [
+          {
+            "title": "Dark_scenarios_in_ambient_intelligence",
+            "href": "https://www.researchgate.net/publication/237020451_Dark_scenarios_in_ambient_intelligence_Highlighting_risks_and_vulnerabilities"
+          },
+          {
+            "title": "Resolving Digital Dilemmas Atos Journey 2022 Future Vision",
+            "href": "https://atos.net/en/2018/news_2018_11_05/atos-predicts-digital-dilemmas-organizations-will-face-2022"
+          },
+          {
+            "title": "Futuring: The Exploration of the Future Door Edward Cornish",
+            "href": "https://books.google.nl/books?id=phGB2Hc3XZ8C&printsec=copyright&redir_esc=y#v=onepage&q&f=false"
+          }
+        ]
+      },
+      {
+        "header": "MOOC's",
+        "links": [
+          {
+            "title": "Minor programme in speculative design (in Dutch)",
+            "href": "https://studiohyperspace.net/interventiondesign/course/"
+          }
+        ]
+      }
+    ],
+    "order": 10,
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1649323255679
+    },
+    "enabled": true,
+    "branch": "default"
+  },
+  {
+    "id": "categories/48146910-6440-417c-b272-fc4a4446d7db",
+    "_key": "48146910-6440-417c-b272-fc4a4446d7db",
+    "_rev": "_fDeWJkW--B",
+    "name": "sustainability",
+    "title": "Sustainability",
+    "description": "Is your technology environmentally sustainable?",
+    "introduction": null,
+    "links": [
+      {
+        "header": "Frameworks",
+        "links": [
+          {
+            "title": "Infographic about Circular Economy",
+            "href": "https://www.ellenmacarthurfoundation.org/circular-economy/concept/infographic"
+          },
+          {
+            "title": "Website with all current information about Circular Economy",
+            "href": "https://www.ellenmacarthurfoundation.org/"
+          },
+          {
+            "title": "The UN's Sustainable Development Goals (SDGs)",
+            "href": "https://en.unesco.org/sdgs"
+          }
+        ]
+      },
+      {
+        "header": "Books / papers / article",
+        "links": [
+          {
+            "title": "BBC Article about the impact of 'planned absolenscece' in tech",
+            "href": "https://www.bbc.com/future/article/20160612-heres-the-truth-about-the-planned-obsolescence-of-tech"
+          },
+          {
+            "title": "Essay on the environmental effects of technology",
+            "href": "https://www.ukessays.com/essays/european-studies/technology-has-bad-effects-on-environment.php"
+          },
+          {
+            "title": "Article rating programming languages on energy efficiency",
+            "href": "https://jaxenter.com/energy-efficient-programming-languages-137264.html"
+          },
+          {
+            "title": "Mindboggling: The Anatomy of an AI - system",
+            "href": "https://anatomyof.ai/"
+          }
+        ]
+      },
+      {
+        "header": "Policy documents",
+        "links": [
+          {
+            "title": "EU's Ecodesign Directive, giving rules for improving the environmental performance of products",
+            "href": "https://ec.europa.eu/growth/industry/sustainability/ecodesign_en"
+          }
+        ]
+      },
+      {
+        "header": "Videos and podcasts",
+        "links": [
+          {
+            "title": "Online course on \"Circular Economy: an Introduction\" by TU Delft via EdX",
+            "href": "https://www.edx.org/course/circular-economy-an-introduction-course-v1delftxcircularx1t2020a"
+          },
+          {
+            "title": "Online course on \"Engineering Design for a Circular Economy\" by TU Delft via EdX",
+            "href": "https://www.edx.org/course/engineering-design-for-a-circular-economy"
+          }
+        ]
+      },
+      {
+        "header": "Example products",
+        "links": [
+          {
+            "title": "Fairphone",
+            "href": "https://www.fairphone.com/nl/"
+          }
+        ]
+      }
+    ],
+    "order": 9,
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1644402563278
+    },
+    "enabled": true,
+    "branch": "default"
+  },
+  {
+    "id": "categories/62688350-eaf9-4419-9ba2-6a4cab2e6d7d",
+    "_key": "62688350-eaf9-4419-9ba2-6a4cab2e6d7d",
+    "_rev": "_fDeWJkW--D",
+    "name": "transparency",
+    "title": "Transparency",
+    "description": "Are you transparent about how your technology works?",
+    "introduction": "Are your algorithms transparent to the people impacted by them? Is there any recourse for people who feel they have been incorrectly or unfairly assessed?",
+    "links": [
+      {
+        "header": "Frameworks",
+        "links": [
+          {
+            "title": "Ethical Toolkit for the Design of AI (Hidalgo e.o)",
+            "href": "https://repository.tudelft.nl/islandora/object/uuid:b5679758-343d-4437-b202-86b3c5cef6aa?collection=education&ref=hackernoon.com"
+          },
+          {
+            "title": "European Guidelines for responsible AI",
+            "href": "https://digital-strategy.ec.europa.eu/en/library/ethics-guidelines-trustworthy-ai"
+          },
+          {
+            "title": "Inventory of guidelines by Algorith Watch",
+            "href": "https://inventory.algorithmwatch.org/"
+          },
+          {
+            "title": "Ethical AI in education",
+            "href": "https://fb77c667c4d6e21c1e06.b-cdn.net/wp-content/uploads/2021/03/The-Institute-for-Ethical-AI-in-Education-The-Ethical-Framework-for-AI-in-Education.pdf"
+          }
+        ]
+      },
+      {
+        "header": "Further reading",
+        "links": [
+          {
+            "title": "Fair systems still can have negative consequences in the real world",
+            "href": "https://blog.acolyer.org/2020/02/05/protective-optimization-technologies/"
+          },
+          {
+            "title": "AI No LONGER HAS A PLUG. About Ethics in the design process (van Belkom e.a.)",
+            "href": "https://detoekomstvanai.nl/wp-content/uploads/2020/06/AInolongerhasaplug_vanBelkom.pdf"
+          }
+        ]
+      }
+    ],
+    "order": 8,
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632473109508
+    },
+    "enabled": true,
+    "branch": "default"
+  },
+  {
+    "id": "categories/63750f73-a8fe-4e88-9166-ded4409c79b0",
+    "_key": "63750f73-a8fe-4e88-9166-ded4409c79b0",
+    "_rev": "_fDeWJkW--E",
+    "name": "inclusivity",
+    "title": "Inclusivity",
+    "description": "Is your technology fair for everyone?",
+    "introduction": "Who will have access to this technology and who won’t? Will people or communities who don’t have access to this technology suffer a setback compared to those who do? What does that setback look like? What new differences will there be between the “haves” and “have-nots” of this technology?",
+    "links": [
+      {
+        "header": "Frameworks",
+        "links": [
+          {
+            "title": "How to mitigate the risks of automatic decision systems",
+            "href": "https://technofilosofie.com/wp-content/uploads/2016/12/FPF-Automated-Decision-Making-Harms-and-Mitigation-Charts.pdf"
+          },
+          {
+            "title": "A framework to really determine the impact of AI from the AI – institute",
+            "href": "https://ainowinstitute.org/aiareport2018.pdf"
+          },
+          {
+            "title": "Diversity & Inclusion in Tech: A Practical Guidebook for Entrepreneurs",
+            "href": "https://www.inclusionintech.com/"
+          },
+          {
+            "title": "Implicit Association Test",
+            "href": "https://implicit.harvard.edu/implicit/netherlands/"
+          },
+          {
+            "title": "Impact Assessment Human Rights and Algorithms (Dutch)",
+            "href": "https://www.uu.nl/sites/default/files/Rebo-IAMA.pdf"
+          }
+        ]
+      },
+      {
+        "header": "Videos:",
+        "links": [
+          {
+            "title": "Paradise for Nerds (on the risks of not having a diverse designteam)",
+            "href": "https://www.youtube.com/watch?v=pIQuDvHPPuQ&t=7s"
+          }
+        ]
+      }
+    ],
+    "order": 7,
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1649322357252
+    },
+    "enabled": true,
+    "branch": "default"
+  },
+  {
+    "id": "categories/6cc30f61-2133-4afe-8faf-8f405c3120b8",
+    "_key": "6cc30f61-2133-4afe-8faf-8f405c3120b8",
+    "_rev": "_fDeWJkW--F",
+    "name": "human-values",
+    "title": "Human values",
+    "description": "How does the technology affect your human values?",
+    "introduction": "Does the business model behind your chosen technology benefit from maximizing user attention and engagement—i.e., the more, the better? If so, is that good for the mental, physical or social health of the people who use it? What might not be good about it? ",
+    "links": [
+      {
+        "header": "Articles / Websites",
+        "links": [
+          {
+            "title": "Center for Humane Technology (Tristan Harris)",
+            "href": "https://humanetech.com/"
+          },
+          {
+            "title": "A path to humane technology (essay by Koert van Mensvoort)",
+            "href": "https://nextnature.net/2020/09/a-path-to-humane-technology"
+          },
+          {
+            "title": "Six Principles of Humane Technology (by NextNature Net)",
+            "href": "https://nextnature.net/2020/09/six-principles-of-humane-technology"
+          }
+        ]
+      },
+      {
+        "header": "Frameworks",
+        "links": [
+          {
+            "title": "All human bias in one visual",
+            "href": "https://www.visualcapitalist.com/every-single-cognitive-bias/"
+          },
+          {
+            "title": "Six ways of seducing people by Robert Cialdini",
+            "href": "https://www.influenceatwork.com/principles-of-persuasion/"
+          },
+          {
+            "title": "Design for Happiness Cards TU Delft",
+            "href": "https://diopd.org/design-for-happiness-deck/"
+          },
+          {
+            "title": "Take Control FrameWork by the Center of Humane Technology",
+            "href": "https://www.humanetech.com/take-control"
+          },
+          {
+            "title": "Resources for educator on discussing the impact of social media by Center of Humane Technology",
+            "href": "https://www.thesocialdilemma.com/educators"
+          },
+          {
+            "title": "Youth Toolkit from the Center of Humane Technology",
+            "href": "https://www.humanetech.com/youth"
+          }
+        ]
+      }
+    ],
+    "order": 4,
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1649322838186
+    },
+    "enabled": true,
+    "branch": "default"
+  },
+  {
+    "id": "categories/b71f8ddb-a964-42fe-b4e0-5216b0c57378",
+    "_key": "b71f8ddb-a964-42fe-b4e0-5216b0c57378",
+    "_rev": "_fDeWJkW--G",
+    "name": "criminal",
+    "title": "Hateful and criminal actors",
+    "description": "What can bad actors do with your technology?",
+    "introduction": "How could bad actors use your tech to subvert or attack the truth? What could potentially become the equivalent of fake news, bots or deepfakevideos on your platform?",
+    "links": [
+      {
+        "header": "Articles",
+        "links": [
+          {
+            "title": "Article with many examples and links of misuse",
+            "href": "https://www.sitra.fi/en/articles/can-technology-misused/"
+          },
+          {
+            "title": "Some examples of data misuse",
+            "href": "https://www.observeit.com/blog/importance-data-misuse-prevention-and-detection/"
+          }
+        ]
+      },
+      {
+        "header": "Books",
+        "links": [
+          {
+            "title": "Use and Misuse of New Technologies",
+            "href": "https://www.springer.com/gp/book/9783030056476"
+          }
+        ]
+      }
+    ],
+    "order": 2,
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632472520888
+    },
+    "enabled": true,
+    "branch": "default"
+  },
+  {
+    "id": "categories/f0300419-aff0-4783-b6f9-d2705b639d47",
+    "_key": "f0300419-aff0-4783-b6f9-d2705b639d47",
+    "_rev": "_fDeWJkW--H",
+    "name": "stakeholders",
+    "title": "Stakeholders",
+    "description": "Have you considered all stakeholders?",
+    "introduction": "",
+    "links": [
+      {
+        "header": "Read more",
+        "links": [
+          {
+            "title": "The difference between stakeholders and audiences",
+            "href": "https://standingpartnership.com/stakeholder-difference-stakeholders-audiences/"
+          },
+          {
+            "title": "Some Differences Between an Organization's Public & Target Market",
+            "href": "https://smallbusiness.chron.com/differences-between-organizations-public-target-market-66080.html"
+          },
+          {
+            "title": "How to engage your citizins by using the shared principles framework",
+            "href": "https://www.centre-for-bold-cities.nl/shared-principles"
+          }
+        ]
+      }
+    ],
+    "order": 5,
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1632469914803
+    },
+    "enabled": true,
+    "branch": "default"
+  },
+  {
+    "id": "categories/39bd3f96-5490-4962-813d-41e42291de41",
+    "_key": "39bd3f96-5490-4962-813d-41e42291de41",
+    "_rev": "_fDecyve---",
+    "name": "humanity",
+    "title": "Humanity",
+    "description": "How does the EdTech affect humanity?",
+    "introduction": null,
+    "branch": "99d319d7-b4e3-46b5-9623-808acede17e4",
+    "order": 100,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667913868985,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1666691574419
+    },
+    "links": null,
+    "enabled": true
+  },
+  {
+    "id": "categories/4530c712-f4eb-42e0-8ee4-9b834570f76e",
+    "_key": "4530c712-f4eb-42e0-8ee4-9b834570f76e",
+    "_rev": "_fDecyve--_",
+    "name": "autonomy",
+    "title": "Autonomy",
+    "description": "How does the EdTech affect autonomy?",
+    "introduction": null,
+    "branch": "99d319d7-b4e3-46b5-9623-808acede17e4",
+    "enabled": true,
+    "order": 101,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667913884705,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1666871056263
+    },
+    "links": null
+  },
+  {
+    "id": "categories/ce587ba6-84f9-490f-b72a-976837a58bad",
+    "_key": "ce587ba6-84f9-490f-b72a-976837a58bad",
+    "_rev": "_fDecyve--A",
+    "name": "general-impact",
+    "title": "Impact",
+    "description": "How will the EdTech make things better?",
+    "introduction": null,
+    "branch": "99d319d7-b4e3-46b5-9623-808acede17e4",
+    "enabled": true,
+    "order": 103,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667913907954,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1666871111705
+    },
+    "links": null
+  },
+  {
+    "id": "categories/eb83decb-46d0-4c90-83d7-3f8e559f2f66",
+    "_key": "eb83decb-46d0-4c90-83d7-3f8e559f2f66",
+    "_rev": "_fDecyve--B",
+    "name": "justice",
+    "title": "Justice",
+    "description": "How does the EdTech affect justice?",
+    "introduction": null,
+    "branch": "99d319d7-b4e3-46b5-9623-808acede17e4",
+    "enabled": true,
+    "order": 102,
+    "log": {
+      "changedBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "changedOn": 1667915392576,
+      "createdBy": "b83d394f-926f-43e6-9d1a-712cca2e01c9",
+      "createdOn": 1666871085830
+    },
+    "links": null
+  },
+  {
+    "id": "categories/597fe019-ac75-448b-87d3-5518f2bd1dd5",
+    "_key": "597fe019-ac75-448b-87d3-5518f2bd1dd5",
+    "_rev": "_fR2eoBu---",
+    "name": "data",
+    "title": "Data",
+    "description": "Is data in your technology properly used?",
+    "introduction": "Are you creating data that could follow users throughout their lifetimes, affect their reputations, and impact their future opportunities? Will the data your tech is generating have long-term consequences for the freedoms and reputation of individuals?",
+    "links": [
+      {
+        "header": "Frameworks",
+        "links": [
+          {
+            "title": "Ethical Data Assistant (DEDA)",
+            "href": "https://dataschool.nl/deda/"
+          },
+          {
+            "title": "5 Principles for Big Data Ethics",
+            "href": "https://towardsdatascience.com/5-principles-for-big-data-ethics-b5df1d105cd3"
+          },
+          {
+            "title": "Impact Assessment Mensenrechten en Algoritmes (IAMA)",
+            "href": "https://www.rijksoverheid.nl/documenten/rapporten/2021/02/25/impact-assessment-mensenrechten-en-algoritmes"
+          },
+          {
+            "title": "DATA GOVERNANCE CLINICS (DGC)",
+            "href": "https://research.tilburguniversity.edu/en/publications/data-governance-clinics-a-new-approach-to-public-interest-technol"
+          },
+          {
+            "title": "DATA PROTECTION IMPACT ASSESSMENT (DPIA)",
+            "href": "https://gdpr.eu/data-protection-impact-assessment-template/"
+          },
+          {
+            "title": "Datawijzer",
+            "href": "https://dataschool.nl/tools/datawijzer/"
+          },
+          {
+            "title": "Data Ethics Canvas ",
+            "href": "https://theodi.org/article/the-data-ethics-canvas-2021/"
+          }
+        ]
+      },
+      {
+        "header": "Articles",
+        "links": [
+          {
+            "title": "Big Data can't bring objectivity to a subjective world (from TechCrunch)",
+            "href": "https://techcrunch.com/2016/11/18/big-data-cant-bring-objectivity-to-a-subjective-world/"
+          },
+          {
+            "title": "What's Up With Big Data Ethics? (article from Forbes Magazine)",
+            "href": "https://www.forbes.com/sites/oreillymedia/2014/03/28/whats-up-with-big-data-ethics/#f8833fa35913"
+          }
+        ]
+      },
+      {
+        "header": "Books",
+        "links": [
+          {
+            "title": "Weapons of Math Destruction (Cathy O'Neill)",
+            "href": "https://www.amazon.com/Weapons-Math-Destruction-Increases-Inequality/dp/0553418815"
+          },
+          {
+            "title": "Everybody Lies",
+            "href": "https://www.bol.com/nl/p/everybody-lies/9200000054655546/"
+          }
+        ]
+      }
+    ],
+    "order": 6,
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1671784605756
+    },
+    "enabled": true,
+    "branch": "default"
+  },
+  {
+    "id": "categories/13f80891-ae97-4586-9658-0904266724ba",
+    "_key": "13f80891-ae97-4586-9658-0904266724ba",
+    "_rev": "_fR2iT6S---",
+    "name": "impact",
+    "title": "Impact on society",
+    "description": "What impact is expected from your technology?",
+    "introduction": null,
+    "links": [
+      {
+        "header": "Platforms & Websites",
+        "links": [
+          {
+            "title": "Center for Humane Technology (Tristan Harris). A nonprofit that inspires to build Humane Technology that aligns with humanity.",
+            "href": "https://humanetech.com/"
+          },
+          {
+            "title": "Omidyar. A innovator network for good",
+            "href": "https://www.omidyar.com/"
+          },
+          {
+            "title": "Philosophy Design Lab Twente",
+            "href": "https://ppverbeek.org/"
+          },
+          {
+            "title": "4TU Center for Ethics and Technology",
+            "href": "https://ethicsandtechnology.eu/"
+          },
+          {
+            "title": "Website on Mediation Theory",
+            "href": "https://ppverbeek.org/mediation-theory/"
+          },
+          {
+            "title": "The Syllabus - newsletter with high end content on technology and society by Evgeny Morozov",
+            "href": "https://the-syllabus.com/preamble-mission/"
+          },
+          {
+            "title": "Toolbox for Ethical Innovation by Dutch Government (in Dutch)",
+            "href": "https://www.digitaleoverheid.nl/overzicht-van-alle-onderwerpen/nieuwe-technologieen-data-en-ethiek/publieke-waarden/toolbox-voor-ethisch-verantwoorde-innovatie/publieke-waarden-centraal/"
+          }
+        ]
+      },
+      {
+        "header": "Videos & Clips",
+        "links": [
+          {
+            "title": "Evgeny Morozov on Solutionism",
+            "href": "https://www.youtube.com/watch?v=fOvaNzIxz54"
+          },
+          {
+            "title": "Moralizing Technology (TedxTalk by Peter Paul Verbeek)",
+            "href": "https://www.youtube.com/watch?time_continue=26&v=S8a1DascnZg&feature=emb_logo"
+          },
+          {
+            "title": "Nolen Gertz on Nihilism & Technology in a Tedx Talk",
+            "href": "https://youtu.be/GpKrM8GQwOg"
+          }
+        ]
+      },
+      {
+        "header": "Books & Papers",
+        "links": [
+          {
+            "title": "Poel I.vande & Royakkers, L. (2011) Ethics, Technology and Engineering. Wiley-Balckwell",
+            "href": "https://www.wiley.com/en-us/Ethics%2C+Technology%2C+and+Engineering%3A+An+Introduction-p-9781444330953"
+          },
+          {
+            "title": "Mensvoort, Koert (2013). A paper on the Pyramid of Technology",
+            "href": "https://pure.tue.nl/ws/files/3805415/760124.pdf"
+          },
+          {
+            "title": "Mensvoort, Koert. Next Nature. Book on technology and nature",
+            "href": "https://www.mensvoort.com/home/next-nature-book-2"
+          },
+          {
+            "title": "Morozov, Evgeny. To Save Everything Click Here. Book on solutionism",
+            "href": "https://www.amazon.com/Save-Everything-Click-Here-Technological/dp/1610393708"
+          },
+          {
+            "title": "Tenner, Edward. Why Technology Bites Back (1997)",
+            "href": "https://www.bol.com/nl/f/why-things-bite-back-technology-and-the-revenge-of-unintended-consequences/30428782/"
+          },
+          {
+            "title": "Technophilosophy Whitepaper (Dutch)",
+            "href": "https://technofilosofie.com/wp-content/uploads/2019/08/TechnoFilosofieFramework.pdf"
+          }
+        ]
+      },
+      {
+        "header": "Frameworks",
+        "links": [
+          {
+            "title": "Five Whys Technique (to find deeper issues)",
+            "href": "https://www.mindtools.com/pages/article/newTMC_5W.htm"
+          },
+          {
+            "title": "Sustainable Development Goals by Unesco",
+            "href": "https://en.unesco.org/sustainabledevelopmentgoals"
+          },
+          {
+            "title": "Ethical OS - framework for an ethical operating system",
+            "href": "https://ethicalos.org/"
+          },
+          {
+            "title": "Envisioning Cards (cards that provoke thinking about long term/indirect effects of technology)",
+            "href": "https://www.envisioningcards.com/"
+          },
+          {
+            "title": "Ethics for Designers (toolkit by Jet Gispen)",
+            "href": "https://www.ethicsfordesigners.com/"
+          },
+          {
+            "title": "Tarot Cards of Tech",
+            "href": "https://www.artefactgroup.com/case-studies/the-tarot-cards-of-tech/"
+          },
+          {
+            "title": "Ethical Tool from Kennisnet (in Dutch)",
+            "href": "https://ethiekkompas.kennisnet.nl/"
+          },
+          {
+            "title": "Ethics spel van STT (Nederlands)",
+            "href": "https://ethicsinc-ontwerpspel.nl/"
+          },
+          {
+            "title": "Responsible Research and Innovation toolkit",
+            "href": "https://rri-tools.eu/"
+          },
+          {
+            "title": "Aanpak Begeleidingsethiek",
+            "href": "https://begeleidingsethiek.nl/"
+          },
+          {
+            "title": "ASSESSMENT LIST FOR TRUSTWORTHY AI (ALTAI)",
+            "href": "https://altai.insight-centre.org/"
+          },
+          {
+            "title": "Denkraam digitalisering ",
+            "href": "https://www.rathenau.nl/nl/kennisgedreven-democratie/raad-weten-met-digitalisering"
+          },
+          {
+            "title": "Moral Design spel",
+            "href": "https://fontys.nl/Onderzoek/Moral-design-strategy/Moral-Design-the-game.htm"
+          },
+          {
+            "title": "Moreel beraad",
+            "href": "https://www.overlegorgaanfysiekeleefomgeving.nl/publicaties/1962327.aspx"
+          },
+          {
+            "title": " Artificial Intelligence Impact Assessment (AIIA)",
+            "href": "https://ecp.nl/artificial-intelligence-impact-assessment/"
+          },
+          {
+            "title": "Dilemmaspel Studiedata ",
+            "href": "https://doe-meer-met-studiedata.nl/article/dilemmaspel-studiedata/"
+          },
+          {
+            "title": "Digitale spoelkeuken ",
+            "href": "https://publicspaces.net/de-digitale-spoelkeuken/"
+          },
+          {
+            "title": "Ethische toolkit KNMG",
+            "href": "https://www.knmg.nl/advies-richtlijnen/ethische-toolkit/start.htm"
+          },
+          {
+            "title": "Ethiekkompas ",
+            "href": "https://ethiekkompas.kennisnet.nl/"
+          },
+          {
+            "title": "Framework for Ethical Decision Making ",
+            "href": "https://www.scu.edu/ethics/ethics-resources/a-framework-for-ethical-decision-making/"
+          },
+          {
+            "title": "Pyramid of Technology ",
+            "href": "https://nextnature.net/projects/pyramid-of-technology"
+          },
+          {
+            "title": "Product Impact Tool ",
+            "href": "https://productimpacttool.org/nl/portal/"
+          }
+        ]
+      }
+    ],
+    "order": 1,
+    "log": {
+      "changedBy": "363c74c4-bfbb-4e04-8b8a-1c316f593223",
+      "changedOn": 1671784847300
+    },
+    "enabled": true,
+    "branch": "default"
+  },
+  {
+    "id": "d80d371a-3156-46f1-822d-24f7ce44358b",
+    "category_id": "uncategorized",
+    "title": "Uncategorized",
+    "description": "",
+    "slug": "uncategorized",
+    "created_at": "2026-11-19T10:04:05.080000"
+  }
+]

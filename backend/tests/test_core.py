@@ -309,6 +309,58 @@ def test_streaming_rag_validates_references_across_chunks():
     assert "Exact first retrieved passage." in chat.messages[-1]["content"]
 
 
+def test_rag_prioritizes_multiple_title_matches():
+    retrieved = [
+        {
+            "score": 0.2,
+            "payload": {"title": "LLM04:2026 Supply Chain"},
+        },
+        {
+            "score": 0.5,
+            "payload": {"title": "Unrelated EU Act"},
+        },
+        {
+            "score": 0.1,
+            "payload": {"title": "LLM10:2026 Improper Output Handling"},
+        },
+        {
+            "score": 0.9,
+            "payload": {
+                "title": "Who are the main users for this technology?",
+            },
+        },
+    ]
+
+    ranked = RagService._rerank_for_title_matches(
+        "List the OWASP LLM Top 10 for 2026",
+        retrieved,
+    )
+
+    assert [item["payload"]["title"] for item in ranked[:2]] == [
+        "LLM04:2026 Supply Chain",
+        "LLM10:2026 Improper Output Handling",
+    ]
+
+
+def test_rag_builds_owasp_2026_answer_from_retrieved_titles():
+    sources = [
+        {
+            "reference_id": f"REF-{rank}",
+            "title": f"LLM{rank:02d}:2026 Risk {rank}",
+        }
+        for rank in range(1, 11)
+    ]
+
+    answer = RagService._ranked_owasp_2026_answer(
+        "List the OWASP LLM Top 10 for 2026 by rank.",
+        sources,
+    )
+
+    assert answer is not None
+    assert answer.splitlines()[0] == "1. LLM01:2026 Risk 1 [REF-1]"
+    assert answer.splitlines()[-1] == "10. LLM10:2026 Risk 10 [REF-10]"
+
+
 def test_rag_prompt_bounds_retrieved_context():
     class Embedding:
         async def embed(self, text: str) -> list[float]:

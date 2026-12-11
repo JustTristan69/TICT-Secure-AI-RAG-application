@@ -10,6 +10,7 @@ from app.config import settings
 from app.database.mongo_repository import MongoRepository
 from app.ai.chat_client import ChatClient
 from app.ai.embedding_client import EmbeddingClient
+from app.vectorstore.manual_vector import ManualVectorizer
 from app.vectorstore.knowledge_store import KnowledgeStore
 from app.rag.rag_service import RagService
 from app.api.conversations import configure as configure_conversations
@@ -23,11 +24,16 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("tict")
 
 repository = MongoRepository(settings.mongodb_uri, settings.mongodb_database)
-embedding = EmbeddingClient(
-    settings.ollama_base_url,
-    settings.ollama_embedding_model,
-    settings.embedding_timeout,
-)
+if settings.embedding_mode == "manual":
+    embedding = ManualVectorizer()
+elif settings.embedding_mode == "ollama":
+    embedding = EmbeddingClient(
+        settings.ollama_base_url,
+        settings.ollama_embedding_model,
+        settings.embedding_timeout,
+    )
+else:
+    raise RuntimeError("EMBEDDING_MODE must be either 'ollama' or 'manual'")
 chat = ChatClient(
     settings.ollama_base_url,
     settings.ollama_chat_model,
@@ -81,7 +87,9 @@ app.include_router(configure_chat(
     settings.max_input_length,
     settings.ollama_chat_model,
 ))
-app.include_router(configure_health(embedding, chat, store, repository))
+app.include_router(configure_health(
+    embedding, chat, store, repository, settings.embedding_mode
+))
 
 frontend = Path(__file__).resolve().parents[2] / "frontend"
 app.mount("/static", StaticFiles(directory=frontend), name="static")
@@ -100,6 +108,29 @@ async def startup():
         VECTOR_SCHEMA_VERSION,
         CHUNKING_VERSION,
     )
+    expected_vectorizer_tag = (
+        settings.manual_embedding_version
+        if settings.embedding_mode == "manual"
+        else embedding_version
+    )
+    point, _ = store.client.scroll(
+        collection_name=settings.qdrant_collection,
+        limit=1,
+        with_payload=["embedding_version"],
+        with_vectors=False,
+    )
+    if point and (point[0].payload or {}).get("embedding_version") != expected_vectorizer_tag:
+        raise RuntimeError(
+            f"QDRANT_COLLECTION={settings.qdrant_collection} does not match "
+            f"EMBEDDING_MODE={settings.embedding_mode}; vectorizer tags differ."
+        )
+    if (
+        settings.embedding_mode == "manual"
+        and embedding_version != settings.manual_embedding_version
+    ):
+        raise RuntimeError(
+            "Selected vectorizer and Qdrant collection do not use the same vector space"
+        )
     logger.info("TICT backend started")
     logger.info("Qdrant collection: %s", settings.qdrant_collection)
 

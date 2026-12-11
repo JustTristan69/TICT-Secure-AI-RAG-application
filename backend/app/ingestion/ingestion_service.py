@@ -574,12 +574,20 @@ class IngestionService:
     def _sources(self, records: Iterable[dict]) -> list[dict]:
         output = []
         sources_dir = self.root / "sources"
+        source_files = list(sources_dir.glob("*.txt"))
         for record in records:
             source_id = record.get("source_id") or record.get("id") or record.get("_id")
-            matches = [
-                path for path in sources_dir.glob("*.txt")
-                if source_id in path.stem
+            source_id = str(source_id).split("/", 1)[-1] if source_id is not None else ""
+            source_id_matches = [
+                path for path in source_files
+                if source_id and source_id in path.stem
             ]
+            record_title = record.get("title") or record.get("name")
+            title_matches = [
+                path for path in source_files
+                if record_title and path.stem.casefold().startswith(str(record_title).casefold())
+            ]
+            matches = source_id_matches or title_matches
             if not matches:
                 self.report["missing_relationships"] += 1
                 continue

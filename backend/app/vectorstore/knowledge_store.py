@@ -121,7 +121,7 @@ class KnowledgeStore:
         self.client.upsert(
             collection_name=self.collection,
             points=point_structs,
-            wait=False,
+            wait=True,
         )
 
     def retrieve(

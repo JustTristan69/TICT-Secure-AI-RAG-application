@@ -1,0 +1,171 @@
+URL: https://www.digitaleoverheid.nl/overzicht-van-alle-onderwerpen/cybersecurity/bio-en-ensia/baseline-informatiebeveiliging-overheid/
+
+De Baseline Informatiebeveiliging Overheid (BIO) is het basisnormenkader voor informatiebeveiliging binnen alle overheidslagen (Rijk, gemeenten, provincies en waterschappen). Voordelen 1 gezamenlijk normenkader 1 gezamenlijk normenkader voor informatiebeveiliging binnen de overheid biedt belangrijke voordelen: Een heldere basis voor bestuurbare informatiebeveiliging De BIO biedt overheidsorganisaties een gemeenschappelijk kader voor het volwassen inrichten, besturen en continu verbeteren van informatiebeveiliging. Daarmee ondersteunt de BIO risicogestuurd werken, duidelijke verantwoordelijkheden en aantoonbare interne beheersing. Een betrouwbaar en passend basisniveau van beveiliging Burgers, bedrijven en ketenpartners moeten erop kunnen vertrouwen dat overheidsorganisaties zorgvuldig omgaan met informatie en dat ze digitaal weerbaar zijn. Door het stellen van een minimaal beveiligingsniveau, helpt de BIO om informatie, systemen en dienstverlening te beschermen. Veilige digitale samenwerking in ketens Een gedeeld normenkader maakt samenwerking tussen overheidslagen, uitvoeringsorganisaties en leveranciers eenvoudiger. Het creëert een gemeenschappelijke taal, voorspelbare beveiligingseisen en meer wederzijds vertrouwen in ketens. Meer uniformiteit en minder dubbel werk Harmonisatie voorkomt dat organisaties voor vergelijkbare vraagstukken steeds verschillende eisen, toetsingskaders en verantwoordingsvormen moeten ontwikkelen of bijhouden. Dit verlaagt administratieve lasten en helpt organisaties compliant te blijven aan wet- en regelgeving. De laatste versie van de BIO is te vinden op bio-overheid.nl . Belangrijke wijzigingen in de BIO2 De BIO2 weerspiegelt de internationale beveiligingsnormen (NEN-EN-ISO/IEC 27001:2023 (nl) en NEN-EN-ISO/IEC 27002:2022 (nl)) en vervangt de indeling in 3 Basisbeveiligingsniveaus (BBN’s) uit de vorige BIO versies, door een explicietere risicogerichte benadering. Hiermee kunnen overheidsinstanties maatregelen afstemmen op specifieke risico’s, zonder vast te zitten aan de 3 beveiligingsniveaus. Daarnaast hebben de overheidsmaatregelen een update gehad en waar mogelijk zijn maatregelen verlicht. Door de verplichte doorwerking op de BIO2 van de NIS2-richtlijn (via de Nederlandse Cyberbeveiligingswet) zijn ook een aantal overheidsmaatregelen verzwaard. De BIO2 en de ISO standaard De BIO2 is gebaseerd op de NEN-EN-ISO/IEC 27001:2023 (nl) en NEN-EN-ISO/IEC 27002:2022 (nl). NEN-EN-ISO/IEC 27001:2023 (nl) moet worden toegepast op het formuleren van eisen voor het vaststellen, implementeren, bijhouden en continu verbeteren van een managementsysteem voor informatiebeveiliging en op het vaststellen van het toepassingsgebied (de reikwijdte) van dit managementsysteem. NEN-EN-ISO/IEC 27002:2022 (nl) moet risico gedreven worden toegepast op het formuleren van passende beheersmaatregelen. Waar de beheersmaatregelen uit de ISO-standaard moeten worden toegepast op basis van het vastgestelde risico, zijn overheidsorganisaties minimaal verplicht om de overheidsmaatregelen uit de BIO2 toe te passen. Hiermee wil de overheid een basisniveau van informatiebeveiliging garanderen en samenwerking bevorderen. Op basis van de risico’s moeten organisaties, naast de beheersmaatregelen uit de ISO-standaard en de overheidsmaatregelen uit de BIO, aanvullende maatregelen treffen om de veiligheid te borgen. Hierbij kunnen organisaties zelf passende standaarden selecteren. Denk bijvoorbeeld aan de Cybersecurity Implementatierichtlijn (CSIR) voor de beveiliging van Operationele Technologie (OT) of de NEN7510 voor zorginformatie. ISO-standaarden (gratis) beschikbaar via de NEN Het ministerie van Binnenlandse Zaken en Koninkrijksrelaties heeft de ISO-standaarden (gratis) beschikbaar gesteld via de NEN. Dit stelt overheidsorganisaties in staat om deze standaarden – die verplicht zijn onder de Cyberbeveiligingswet en de BIO2 – te implementeren. Overheidsorganisaties die toegang willen tot deze standaarden, kunnen dit aanvragen via: NEN/ISO 27001 en 27002 als ondersteuning bij NIS2 BIO2 als wettelijke zorgplicht In lijn met de Nationale Cybersecurity Strategie (NLCS) is de BIO2 als zorgplicht opgenomen in de ministeriële regeling voor de sector Overheid onder de Cyberbeveiligingswet (Cbw) . Met de ingang van de Cbw op 15 augustus 2026 is het toepassen van de ISO-standaarden en de overheidsmaatregelen uit de BIO2 voor de beveiliging van netwerk- en informatiesystemen wettelijk verplicht voor overheidsorganisaties die onder de wet vallen. In de ministeriële regeling onder de Cbw is verwezen naar de publicatie van de BIO2 versie 1.3 in de Staatscourant. Verplichtende zelfregulering na invoering Cbw De BIO2 blijft ook na de inwerkingtreding van de Cbw gelden als verplichtende zelfregulering voor organisaties die niet onder deze wet vallen. Het gaat onder meer om de Hoge Colleges van Staat, het ministerie van Defensie, de AIVD en de politie. Zij blijven aan de BIO2 gebonden via een besluit van de ministerraad, vastgelegd in de Staatscourant. Hetzelfde geldt voor ZBO’s die van de Cbw-verplichting zijn uitgezonderd. Ook gemeenschappelijke regelingen die buiten de Cbw vallen, blijven via hun opdrachtgever gebonden aan de BIO2. Daarmee geldt de BIO2 feitelijk voor alle overheidsorganisaties. Verplichtende zelfregulering blijft van kracht voor de toepassing van de BIO2 op onderdelen van informatiebeveiliging die niet onder de Cbw vallen, zoals de beveiliging van informatie op papier. Dit geldt ook voor overheidsmaatregelen die buiten de scope van de Cbw vallen; deze zijn in de BIO2 gemarkeerd. Ministriële regeling leidend Door verschillen in de BIO2 PDF versie, de BIO2-versie in de Staatscourant en de ministeriële regeling kan er onduidelijkheid bestaan over welke maatregelen uitgezonderd zijn. De ministeriële regeling is leidend; beheersmaatregelen 5.32 en 5.34 en de overheidsmaatregelen 5.32.01, 5.33.01 en 5.34.01 zijn uitgezonderd. Beheersmaatregel 5.33 is wettelijk verplicht. In de volgende versie wordt deze onduidelijkheid gecorrigeerd. Onderhoud en beheer van de BIO2 De interbestuurlijke werkgroep-BIO draagt zorg voor het onderhoud op de BIO. Onder het voorzitterschap van het ministerie van BZK zijn daarin de verschillende overheidslagen vertegenwoordigd: CIO Rijk Vereniging Nederlandse Gemeenten (VNG) Interprovinciaal Overleg (IPO) Unie van Waterschappen (UvW) Verder bestaat de werkgroep uit: een aantal grote uitvoeringsorganisaties Forum Standaardisatie het Nationaal Cybersecurity Centrum (NCSC) het Centrum voor Informatiebeveiliging & Privacybescherming (CIP) Besluitvorming over de BIO vindt plaats in het Kern-IBO, waarin onder voorzitterschap van het ministerie van BZK vertegenwoordigers van de 4 overheidslagen zitting hebben. Omdat de BIO een overheidsbreed product is, is het de bedoeling bij alle gebruikersgroepen ervaringen op te halen. Gebruikers van de BIO kunnen doorlopend feedback geven via GitHub . De werkgroep-BIO behandelt deze feedback om tot een volgende versie te komen. Evaluatie BIO2 en vervolg In 2026 hebben het ministerie van Binnenlandse Zaken en Koninkrijksrelaties (BZK) en het Centrum voor Informatiebeveiliging en Privacybescherming (CIP) de BIO2 geëvalueerd; samen met vertegenwoordigers van verschillende overheidslagen, beveiligingsprofessionals en leveranciers. Tijdens 5 bijeenkomsten hebben zij gesproken over de inhoud en toepassing van de BIO2, en de behoefte aan ondersteuning bij de implementatie. Ook kwamen actuele thema’s aan bod, zoals AI, digitale autonomie, zero trust en operationele technologie (OT). De uitkomsten van de evaluatie worden gebruikt voor de verdere ontwikkeling van de BIO en het verbeteren van de ondersteuning. De publicatie van de BIO2-versie 2.0 staat gepland voor het najaar van 2027. Tot en met 31 januari 2027 is het mogelijk om wijzigingsvoorstellen in te dienen. Lees hier meer informatie over het proces richting de nieuwe versie. Samen aan de slag met de BIO2 Om organisaties te helpen met de implementatie van de BIO2 heeft het CIP verschillende ondersteunende documenten opgesteld, zoals een het BIO Self-Assessment, veelgestelde vragen en een ‘was-wordt-lijst’ met daarin de verschillen tussen de BIO2 en vorige versies. Daarnaast organiseert het CIP op verzoek van het ministerie van BZK een implementatiebegeleidingscampagne met evenementen en handreikingen. Dit helpt organisaties hun informatiebeveiliging naar een hoger niveau te brengen. Lees meer op bio-overheid.nl . Ook zijn er verschillende tools beschikbaar bijvoorbeeld via de pagina Tooling Cyberbeveiligingswet of de CISO toolbox van het CIP. Gerelateerde links De tekst van de BIO downloaden Website BIO-Overheid De was-wordt-lijst BIO (opvolger Handreiking BIO2-opmaat) Centrum Informatiebeveiliging en Privacybescherming (CIP) Veelgestelde vragen BIO2 Rapport Onderzoek Impact 2021-versie ISO 27002 op de BIO Rapport Evaluatie Baseline Informatiebeveiliging Overheid (BIO) BIO2 v1.3 in Excel " * " geeft vereiste velden aan Deel deze pagina Deel via e-mail Deel op X Deel op LinkedIn
+
+URL: https://www.digitaleoverheid.nl/overzicht-van-alle-onderwerpen/cybersecurity/bio-en-ensia/baseline-informatiebeveiliging-overheid/
+Captured: 2026-12-10T10:57:59.521000
+
+De Baseline Informatiebeveiliging Overheid (BIO) is het basisnormenkader voor informatiebeveiliging binnen alle overheidslagen (Rijk, gemeenten, provincies en waterschappen).
+
+Voordelen 1 gezamenlijk normenkader
+
+1 gezamenlijk normenkader voor informatiebeveiliging binnen de overheid biedt belangrijke voordelen:
+
+Een heldere basis voor bestuurbare informatiebeveiliging
+
+De BIO biedt overheidsorganisaties een gemeenschappelijk kader voor het volwassen inrichten, besturen en continu verbeteren van informatiebeveiliging. Daarmee ondersteunt de BIO risicogestuurd werken, duidelijke verantwoordelijkheden en aantoonbare interne beheersing.
+
+Een betrouwbaar en passend basisniveau van beveiliging
+
+Burgers, bedrijven en ketenpartners moeten erop kunnen vertrouwen dat overheidsorganisaties zorgvuldig omgaan met informatie en dat ze digitaal weerbaar zijn. Door het stellen van een minimaal beveiligingsniveau, helpt de BIO om informatie, systemen en dienstverlening te beschermen.
+
+Veilige digitale samenwerking in ketens
+
+Een gedeeld normenkader maakt samenwerking tussen overheidslagen, uitvoeringsorganisaties en leveranciers eenvoudiger. Het creëert een gemeenschappelijke taal, voorspelbare beveiligingseisen en meer wederzijds vertrouwen in ketens.
+
+Meer uniformiteit en minder dubbel werk
+
+Harmonisatie voorkomt dat organisaties voor vergelijkbare vraagstukken steeds verschillende eisen, toetsingskaders en verantwoordingsvormen moeten ontwikkelen of bijhouden. Dit verlaagt administratieve lasten en helpt organisaties compliant te blijven aan wet- en regelgeving.
+
+De laatste versie van de BIO is te vinden op
+bio-overheid.nl
+.
+
+Belangrijke wijzigingen in de BIO2
+
+De BIO2 weerspiegelt de internationale beveiligingsnormen (NEN-EN-ISO/IEC 27001:2023 (nl) en NEN-EN-ISO/IEC 27002:2022 (nl)) en vervangt de indeling in 3 Basisbeveiligingsniveaus (BBN’s) uit de vorige BIO versies, door een explicietere risicogerichte benadering. Hiermee kunnen overheidsinstanties maatregelen afstemmen op specifieke risico’s, zonder vast te zitten aan de 3 beveiligingsniveaus.
+
+Daarnaast hebben de overheidsmaatregelen een update gehad en waar mogelijk zijn maatregelen verlicht. Door de verplichte doorwerking op de BIO2 van de
+NIS2-richtlijn
+(via de Nederlandse Cyberbeveiligingswet) zijn ook een aantal overheidsmaatregelen verzwaard.
+
+De BIO2 en de ISO standaard
+
+De BIO2 is gebaseerd op de NEN-EN-ISO/IEC 27001:2023 (nl) en NEN-EN-ISO/IEC 27002:2022 (nl).
+
+NEN-EN-ISO/IEC 27001:2023 (nl) moet worden toegepast op het formuleren van eisen voor het vaststellen, implementeren, bijhouden en continu verbeteren van een managementsysteem voor informatiebeveiliging en op het vaststellen van het toepassingsgebied (de reikwijdte) van dit managementsysteem.
+
+NEN-EN-ISO/IEC 27002:2022 (nl) moet risico gedreven worden toegepast op het formuleren van passende beheersmaatregelen.
+
+Waar de beheersmaatregelen uit de ISO-standaard moeten worden toegepast op basis van het vastgestelde risico, zijn overheidsorganisaties minimaal verplicht om de overheidsmaatregelen uit de BIO2 toe te passen. Hiermee wil de overheid een basisniveau van informatiebeveiliging garanderen en samenwerking bevorderen.
+
+Op basis van de risico’s moeten organisaties, naast de beheersmaatregelen uit de ISO-standaard en de overheidsmaatregelen uit de BIO, aanvullende maatregelen treffen om de veiligheid te borgen. Hierbij kunnen organisaties zelf passende standaarden selecteren. Denk bijvoorbeeld aan de
+Cybersecurity Implementatierichtlijn (CSIR)
+voor de beveiliging van
+Operationele Technologie (OT)
+of de NEN7510 voor zorginformatie.
+
+ISO-standaarden (gratis) beschikbaar via de NEN
+
+Het ministerie van Binnenlandse Zaken en Koninkrijksrelaties heeft de ISO-standaarden (gratis) beschikbaar gesteld via de NEN. Dit stelt overheidsorganisaties in staat om deze standaarden – die verplicht zijn onder de Cyberbeveiligingswet en de BIO2 – te implementeren.
+
+Overheidsorganisaties die toegang willen tot deze standaarden, kunnen dit aanvragen via:
+NEN/ISO 27001 en 27002 als ondersteuning bij NIS2
+
+BIO2 als wettelijke zorgplicht
+
+In lijn met de
+Nationale Cybersecurity Strategie (NLCS)
+is de BIO2 als zorgplicht opgenomen in de ministeriële regeling voor de sector Overheid onder de
+Cyberbeveiligingswet (Cbw)
+. Met de ingang van de Cbw op 15 augustus 2026 is het toepassen van de ISO-standaarden en de overheidsmaatregelen uit de BIO2 voor de beveiliging van netwerk- en informatiesystemen wettelijk verplicht voor overheidsorganisaties die onder de wet vallen.
+
+In de ministeriële regeling onder de Cbw is verwezen naar de publicatie van de BIO2 versie 1.3 in de Staatscourant.
+
+Verplichtende zelfregulering na invoering Cbw
+
+De BIO2 blijft ook na de inwerkingtreding van de Cbw gelden als verplichtende zelfregulering voor organisaties die niet onder deze wet vallen. Het gaat onder meer om de Hoge Colleges van Staat, het ministerie van Defensie, de AIVD en de politie. Zij blijven aan de BIO2 gebonden via een besluit van de ministerraad, vastgelegd in de Staatscourant.
+
+Hetzelfde geldt voor ZBO’s die van de Cbw-verplichting zijn uitgezonderd. Ook gemeenschappelijke regelingen die buiten de Cbw vallen, blijven via hun opdrachtgever gebonden aan de BIO2. Daarmee geldt de BIO2 feitelijk voor alle overheidsorganisaties.
+
+Verplichtende zelfregulering blijft van kracht voor de toepassing van de BIO2 op onderdelen van informatiebeveiliging die niet onder de Cbw vallen, zoals de beveiliging van informatie op papier. Dit geldt ook voor overheidsmaatregelen die buiten de scope van de Cbw vallen; deze zijn in de BIO2 gemarkeerd.
+
+Ministriële regeling leidend
+
+Door verschillen in de BIO2 PDF versie, de BIO2-versie in de Staatscourant en de ministeriële regeling kan er onduidelijkheid bestaan over welke maatregelen uitgezonderd zijn. De ministeriële regeling is leidend; beheersmaatregelen 5.32 en 5.34 en de overheidsmaatregelen 5.32.01, 5.33.01 en 5.34.01 zijn uitgezonderd. Beheersmaatregel 5.33 is wettelijk verplicht. In de volgende versie wordt deze onduidelijkheid gecorrigeerd.
+
+Onderhoud en beheer van de BIO2
+
+De interbestuurlijke werkgroep-BIO draagt zorg voor het onderhoud op de BIO. Onder het voorzitterschap van het ministerie van BZK zijn daarin de verschillende overheidslagen vertegenwoordigd:
+
+CIO Rijk
+
+Vereniging Nederlandse Gemeenten (VNG)
+
+Interprovinciaal Overleg (IPO)
+
+Unie van Waterschappen (UvW)
+
+Verder bestaat de werkgroep uit:
+
+een aantal grote uitvoeringsorganisaties
+
+Forum Standaardisatie
+
+het Nationaal Cybersecurity Centrum (NCSC)
+
+het Centrum voor Informatiebeveiliging & Privacybescherming (CIP)
+
+Besluitvorming over de BIO vindt plaats in het Kern-IBO, waarin onder voorzitterschap van het ministerie van BZK vertegenwoordigers van de 4 overheidslagen zitting hebben.
+
+Omdat de BIO een overheidsbreed product is, is het de bedoeling bij alle gebruikersgroepen ervaringen op te halen. Gebruikers van de BIO kunnen doorlopend feedback geven via
+GitHub
+. De werkgroep-BIO behandelt deze feedback om tot een volgende versie te komen.
+
+Evaluatie BIO2 en vervolg
+
+In 2026 hebben het ministerie van Binnenlandse Zaken en Koninkrijksrelaties (BZK) en het Centrum voor Informatiebeveiliging en Privacybescherming (CIP) de BIO2 geëvalueerd; samen met vertegenwoordigers van verschillende overheidslagen, beveiligingsprofessionals en leveranciers. Tijdens 5 bijeenkomsten hebben zij gesproken over de inhoud en toepassing van de BIO2, en de behoefte aan ondersteuning bij de implementatie. Ook kwamen actuele thema’s aan bod, zoals AI, digitale autonomie, zero trust en operationele technologie (OT).
+
+De
+uitkomsten van de evaluatie
+worden gebruikt voor de verdere ontwikkeling van de BIO en het verbeteren van de ondersteuning. De publicatie van de BIO2-versie 2.0 staat gepland voor het najaar van 2027. Tot en met 31 januari 2027 is het mogelijk om wijzigingsvoorstellen in te dienen.
+Lees hier meer informatie
+over het proces richting de nieuwe versie.
+
+Samen aan de slag met de BIO2
+
+Om organisaties te helpen met de implementatie van de BIO2 heeft het CIP verschillende ondersteunende documenten opgesteld, zoals een het BIO Self-Assessment, veelgestelde vragen en een ‘was-wordt-lijst’ met daarin de verschillen tussen de BIO2 en vorige versies.
+
+Daarnaast organiseert het CIP op verzoek van het ministerie van BZK een implementatiebegeleidingscampagne met evenementen en handreikingen. Dit helpt organisaties hun informatiebeveiliging naar een hoger niveau te brengen.
+
+Lees meer op
+bio-overheid.nl
+.
+
+Ook zijn er verschillende tools beschikbaar bijvoorbeeld via de pagina
+Tooling Cyberbeveiligingswet
+of de
+CISO toolbox
+van het CIP.
+
+Gerelateerde links
+
+De tekst van de BIO downloaden
+
+Website BIO-Overheid
+
+De was-wordt-lijst BIO (opvolger Handreiking BIO2-opmaat)
+
+Centrum Informatiebeveiliging en Privacybescherming (CIP)
+
+Veelgestelde vragen BIO2
+
+Rapport Onderzoek Impact 2021-versie ISO 27002 op de BIO
+
+Rapport Evaluatie Baseline Informatiebeveiliging Overheid (BIO)
+
+BIO2 v1.3 in Excel
+
+"
+*
+" geeft vereiste velden aan
+
+Deel deze pagina
+
+Deel via e-mail
+
+
+Deel op X
+
+
+Deel op LinkedIn
