@@ -16,6 +16,8 @@ from app.rag.rag_service import RagService
 from app.api.conversations import configure as configure_conversations
 from app.api.chat import configure as configure_chat
 from app.api.health import configure as configure_health
+from app.api.project_analysis import configure as configure_project_analysis
+from app.analysis.reflection_coach import ReflectionCoach
 from app.ingestion.chunker import CHUNKING_VERSION
 from app.vectorstore.schema import VECTOR_SCHEMA_VERSION
 
@@ -41,6 +43,15 @@ chat = ChatClient(
     settings.max_output_length,
     settings.ollama_context_length,
     settings.ollama_think,
+)
+analysis_chat = ChatClient(
+    settings.ollama_base_url,
+    settings.ollama_analysis_model,
+    settings.generation_timeout,
+    settings.max_output_length,
+    settings.ollama_context_length,
+    settings.ollama_think,
+    default_model=settings.ollama_chat_model,
 )
 store = KnowledgeStore(
     settings.qdrant_path,
@@ -80,16 +91,19 @@ async def security_headers(request: Request, call_next):
 
 
 app.include_router(configure_conversations(repository))
+reflection_coach = ReflectionCoach(chat)
 app.include_router(configure_chat(
     repository,
     rag,
     settings.rate_limit_per_minute,
     settings.max_input_length,
     settings.ollama_chat_model,
+    reflection_coach,
 ))
 app.include_router(configure_health(
     embedding, chat, store, repository, settings.embedding_mode
 ))
+app.include_router(configure_project_analysis(repository, analysis_chat))
 
 frontend = Path(__file__).resolve().parents[2] / "frontend"
 app.mount("/static", StaticFiles(directory=frontend), name="static")

@@ -114,6 +114,8 @@ class MongoRepository:
                     "source_message_id": message_id,
                 }
             }
+            if conversation.get("reflection_state"):
+                updates["$set"]["reflection_state.last_student_answer"] = content
             if reply_to_message_id:
                 updates["$pull"] = {
                     "unanswered_questions": {
@@ -146,10 +148,25 @@ class MongoRepository:
             {"$set": {"title": title[:120], "updated_at": self._now()}},
         )
 
+    def update_reflection_state(self, conversation_id: str, reflection_state: dict) -> None:
+        self.conversations.update_one(
+            {"_id": conversation_id},
+            {"$set": {
+                "reflection_state": reflection_state,
+                "current_stage": "awaiting_user_reflection",
+                "awaiting_user_reflection": True,
+                "updated_at": self._now(),
+            }},
+        )
+
     def update_conversation_state(
         self, conversation_id: str, stage: str, sources: Optional[list[dict]] = None
     ) -> None:
         update = {"$set": {"current_stage": stage, "updated_at": self._now()}}
+        if stage == "awaiting_user_reflection":
+            update["$set"]["awaiting_user_reflection"] = True
+        elif stage not in {"opening", "project_analysis"}:
+            update["$set"]["awaiting_user_reflection"] = False
         if sources:
             topics = sorted({
                 str(source["category_id"])

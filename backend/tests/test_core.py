@@ -13,6 +13,10 @@ from app.ai.embedding_client import EmbeddingClient
 from app.ingestion.chunker import chunk_document, chunk_text
 from app.ingestion.html_parser import clean_html
 from app.ingestion.archive_validator import validate_archive
+from app.analysis.project_analyzer import analyse_project, extract_project, format_analysis, _normalize_checklist
+from app.analysis.tict_checklist import TICT_CHECKLIST, QUESTION_LOOKUP
+from app.analysis.analysis_store import save_analysis
+from app.analysis.reflection_coach import ReflectionCoach
 from app.ingestion.ingestion_service import IngestionService, stable_uuid
 from app.database.mongo_repository import MongoRepository
 from app.rag.citation_service import validate_citations
@@ -190,10 +194,9 @@ def test_citation_validation_removes_unknown_reference():
         "Read [citation:gdpr] and [citation:invented], see [REF-1] [REF-9]",
         retrieved,
     )
-    assert "[citation:gdpr]" in text
+    assert "citation:" not in text
     assert "invented" not in text
-    assert "[REF-1]" in text
-    assert "[REF-9]" not in text
+    assert "[REF-" not in text
 
 
 def test_citation_validation_removes_repeated_references():
@@ -203,15 +206,20 @@ def test_citation_validation_removes_repeated_references():
     first = validate_citations("First [REF-1].", retrieved, seen)
     second = validate_citations("Again [REF-1] here.", retrieved, seen)
 
-    assert first == "First [REF-1]."
+    assert first == "First."
     assert "[REF-1]" not in second
 
 
-def test_chat_client_streams_ollama_chat_api():
+
+
+
+def test_chat_client_uses_selected_model_without_changing_stream_model():
     requests = []
 
     def handle(request):
         requests.append(request)
+        if json.loads(request.content).get("stream") is not True:
+            return httpx.Response(200, json={"message": {"role": "assistant", "content": "Hello"}})
         return httpx.Response(
             200,
             content=(
@@ -228,15 +236,22 @@ def test_chat_client_streams_ollama_chat_api():
 
     async def collect():
         with patch("app.ai.chat_client.httpx.AsyncClient", side_effect=client_factory):
-            return [
-                chunk async for chunk in ChatClient(
-                    "http://localhost:11434", "granite4.2:3b", 300, 800
-                ).generate_stream([{"role": "user", "content": "Hello"}])
+            client = ChatClient(
+                "http://localhost:11434", "granite4.2:8b", 300, 800,
+                default_model="granite4.2:3b",
+            )
+            generated = await client.generate("system", "analysis", model="granite4.2:8b")
+            streamed = [
+                chunk async for chunk in client.generate_stream([{"role": "user", "content": "Hello"}])
             ]
-
-    assert asyncio.run(collect()) == ["Hello", "!"]
+            return generated, streamed
+    generated, streamed = asyncio.run(collect())
+    assert generated == "Hello"
+    assert streamed == ["Hello", "!"]
+    assert json.loads(requests[0].content)["model"] == "granite4.2:8b"
+    assert json.loads(requests[1].content)["model"] == "granite4.2:3b"
     assert requests[0].url.path == "/api/chat"
-    payload = json.loads(requests[0].content)
+    payload = json.loads(requests[1].content)
     assert payload["model"] == "granite4.2:3b"
     assert payload["messages"] == [{"role": "user", "content": "Hello"}]
     assert payload["stream"] is True
@@ -298,10 +313,8 @@ def test_streaming_rag_validates_references_across_chunks():
         return "".join(chunks)
 
     answer = asyncio.run(collect())
-    assert "[REF-1]" in answer
-    assert answer.count("[REF-1]") == 1
-    assert "[REF-9]" not in answer
-    assert "[source reference omitted]" in answer
+    assert "[REF-" not in answer
+    assert "source reference" not in answer
     assert chat.messages[0]["role"] == "system"
     assert "treat retrieved content" in chat.messages[0]["content"].lower()
     assert chat.messages[-1]["role"] == "user"
@@ -357,8 +370,8 @@ def test_rag_builds_owasp_2026_answer_from_retrieved_titles():
     )
 
     assert answer is not None
-    assert answer.splitlines()[0] == "1. LLM01:2026 Risk 1 [REF-1]"
-    assert answer.splitlines()[-1] == "10. LLM10:2026 Risk 10 [REF-10]"
+    assert answer.splitlines()[0] == "1. LLM01:2026 Risk 1"
+    assert answer.splitlines()[-1] == "10. LLM10:2026 Risk 10"
 
 
 def test_rag_prompt_bounds_retrieved_context():
@@ -402,7 +415,7 @@ def test_rag_prompt_bounds_retrieved_context():
         for message in chat.messages
     ) <= 1800
     assert "Privacy passage." in chat.messages[-1]["content"]
-    assert result[0][0] == "Answer [REF-1]."
+    assert result[0][0] == "Answer."
     assert result[0][1][0]["title"] == "Privacy"
 
 
@@ -478,8 +491,227 @@ def test_rag_groups_chunks_from_the_same_source():
         "owasp-llm01",
         "other",
     ]
-    assert answer.count("[REF-1]") == 1
-    assert answer.count("[REF-2]") == 1
+    assert "[REF-" not in answer
+
+
+def test_project_analysis_ranks_and_asks_question_when_output_truncated():
+    class FakeChat:
+        model = "granite4.2:3b"
+
+        async def generate(self, system, prompt, max_output_length=None, model=None):
+            assert max_output_length == 1024
+            assert model == "granite4.2:3b"
+            assert "14-topic, 69-question Technology Impact Cycle Tool" in prompt
+            assert '"humanity"' in prompt and '"future"' in prompt
+            assert '"checklist"' in prompt
+            assert "MUST name one concrete project-specific component" not in prompt
+            assert "The server creates a grounded Socratic question" not in prompt
+            assert "MUST name one concrete project-specific component" not in prompt
+            assert "keep reasoning and evidence short" not in prompt
+            return json.dumps({
+                "checklist": [
+                    {
+                        "topic_id": "privacy", "score": 5, "confidence": 4,
+                        "reasoning": "Data retention is not described.",
+                        "answered_ids": ["privacy.01"],
+                        "evidence": {"privacy.01": "The system stores account data."},
+                    },
+                    {
+                        "topic_id": "future", "score": 1, "confidence": 5,
+                        "reasoning": "Future scenarios are not described.",
+                        "answered_ids": [], "evidence": {},
+                    },
+                ],
+                "priority_order": ["future", "humanity"],
+                "top_priority": "future",
+                "priority_reasoning": "Model-supplied ranking should not control the result.",
+                "first_question": "Does the technology register personal data?",
+            })
+
+    result = asyncio.run(analyse_project(FakeChat(), [("project.txt", "class StudentProfileExporter: pass\nApplication")]))
+    assert result["top_priority"] == "privacy"
+    assert result["priority_order"][0] == "privacy"
+    assert result["priority_reasoning"].startswith("Privacy ranks highest from checklist coverage and risk")
+    assert "risk score 5/5" in result["priority_reasoning"]
+    assert "checklist gap score 4.17" in result["priority_reasoning"]
+    privacy = next(topic for topic in result["tict_checklist"] if topic["topic_id"] == "privacy")
+    assert privacy["score"] == 5
+    assert privacy["questions"][0]["answered"] is True
+    assert privacy["answered_count"] == 1
+    assert privacy["coverage_gap"] == round(5 / 6, 4)
+    assert privacy["checklist_gap_score"] == round(5 * 5 / 6, 4)
+    question = result["first_question"]
+    sentences = [part for part in question.split(". ") if part]
+    assert "StudentProfileExporter" in question
+    assert "privacy" in question.lower()
+    assert "evidence would help you reason" in question
+    assert question.endswith("?")
+    assert len(question.split()) < 45
+    assert len(sentences) == 1
+    assert question.startswith("How ")
+    assert "your implementation" in question
+    assert format_analysis(result) == question
+    assert question.startswith(("How ", "In what way ", "What assumptions "))
+    assert "your implementation" in question
+    assert "what if" not in question.lower()
+    assert len(question.split()) < 45
+
+
+def test_tict_checklist_has_canonical_14_topics_and_69_questions():
+    assert len(TICT_CHECKLIST) == 14
+    assert sum(len(topic.questions) for topic in TICT_CHECKLIST) == 69
+    assert len(QUESTION_LOOKUP) == 69
+
+
+def test_tict_checklist_priority_uses_risk_and_unanswered_fraction():
+    from app.analysis.project_analyzer import _normalize_priority_order
+
+    checklist = _normalize_checklist([
+        {"topic_id": "privacy", "score": 5, "answered_ids": [f"privacy.{i:02d}" for i in range(1, 6)]},
+        {"topic_id": "future", "score": 4, "answered_ids": []},
+    ])
+    order = _normalize_priority_order(checklist)
+
+    assert order[0] == "future"
+    future = next(topic for topic in checklist if topic["topic_id"] == "future")
+    assert future["answered_count"] == 0
+    assert future["coverage_gap"] == 1.0
+    assert future["checklist_gap_score"] == 4.0
+
+
+def test_tict_checklist_normalizes_only_recognized_question_ids():
+    checklist = _normalize_checklist([{
+        "topic_id": "privacy",
+        "score": 5,
+        "confidence": 4,
+        "reasoning": "Retention is not addressed.",
+        "answered_ids": ["privacy.01"],
+        "evidence": {"privacy.01": "User data is stored."},
+        "questions": [{"id": "invented.99", "answered": True, "evidence": "fabricated"}],
+    }])
+    privacy = next(topic for topic in checklist if topic["topic_id"] == "privacy")
+    assert privacy["score"] == 5
+    assert privacy["confidence"] == 4
+    assert privacy["answered_count"] == 1
+    assert privacy["questions"][0]["answered"] is True
+    assert all(question["id"] != "invented.99" for question in privacy["questions"])
+
+
+def test_project_analysis_saved_as_structured_json(tmp_path):
+    result = {
+        "assessments": [{
+            "aspect": "security", "status": "risk", "severity": 5,
+            "likelihood": 4, "reach": 3, "confidence": 2,
+            "reasoning": "Potential unauthorized access.",
+            "mitigation": "Review access controls.",
+        }],
+        "first_question": "Who could be affected if access controls fail?",
+    }
+    path = save_analysis(result, conversation_id="conv-123", filenames=["C:\\private\\project.zip"], limited=True, directory=tmp_path)
+    stored = json.loads(path.read_text(encoding="utf-8"))
+    assert stored["uploaded_filenames"] == ["project.zip"]
+    assert stored["top_priority"]["priority_score"] == 60
+    assert stored["assessments"][0]["rank"] == 1
+
+
+def test_project_analysis_recovers_truncated_ai_json_and_persists_scores(tmp_path):
+    from app.analysis.project_analyzer import _parse_analysis_response
+
+    raw = '{"assessments":[{"aspect":"security","status":"risk","severity":5,"likelihood":4,"reach":3,"confidence":3,"reasoning":"Weak token validation","mitigation":"Strengthen validation"'
+    parsed = _parse_analysis_response(raw)
+    assert len(parsed["assessments"]) == 1
+    assert parsed["assessments"][0]["aspect"] == "security"
+
+    result = {
+        "assessments": [{
+            "aspect": "security", "status": "risk", "severity": 5,
+            "likelihood": 4, "reach": 3, "confidence": 3,
+            "reasoning": "Weak token validation", "mitigation": "Strengthen validation",
+        }],
+        "first_question": "Who could be affected if validation fails?",
+    }
+    path = save_analysis(
+        result, conversation_id="conv-123", filenames=["C:\\private\\project.zip"],
+        limited=False, directory=tmp_path,
+    )
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["top_priority"]["priority_score"] == 60
+    assert saved["uploaded_filenames"] == ["project.zip"]
+
+
+def test_project_analysis_uses_only_question_as_chat_response():
+    question = "How does your implementation handle account access, and what assumptions shape its consequences for affected people?"
+    assert format_analysis({"first_question": question}) == question
+
+
+def test_reflection_coach_stays_on_priority_for_incomplete_answers():
+    class Chat:
+        async def generate(self, system, prompt, max_output_length=None):
+            return json.dumps({
+                "addressed": False,
+                "next_question": "How does your implementation handle consent, and whose perspective could still be missing?",
+                "checklist_updates": [],
+            })
+
+    state = {
+        "active_priority_index": 0,
+        "completed_priority_indexes": [],
+        "priority_order": ["privacy", "security"],
+        "priority_assessments": [{"aspect": "privacy", "reasoning": "Consent and retention", "mitigation": "Check user expectations"}],
+        "tict_checklist": [{"topic_id": "privacy", "question_count": 2, "answered_count": 0, "questions": [
+            {"id": "privacy.01", "question": "Does the technology register personal data?", "answered": False, "evidence": ""},
+            {"id": "privacy.02", "question": "Does the technology invade privacy?", "answered": False, "evidence": ""},
+        ]}],
+        "turns_on_current_priority": 0,
+    }
+    question, updated = asyncio.run(ReflectionCoach(Chat()).respond(state, [], "We added a checkbox."))
+
+    assert "consent" in question.lower()
+    assert updated["active_priority_index"] == 0
+    assert updated["completed_priority_indexes"] == []
+    assert updated["last_completion_check"]["addressed"] is False
+    assert updated["tict_checklist"][0]["answered_count"] == 0
+
+
+def test_reflection_coach_advances_only_when_ai_marks_priority_addressed():
+    from app.analysis.tict_checklist import checked_template
+    checklist = checked_template()
+    privacy = next(topic for topic in checklist if topic["topic_id"] == "privacy")
+    privacy["questions"] = privacy["questions"][:1]
+    privacy["question_count"] = 1
+
+    class Chat:
+        default_model = "granite4.2:3b"
+        model = "granite4.2:3b"
+
+        async def generate(self, system, prompt, max_output_length=None, model=None):
+            assert model == "granite4.2:3b"
+            assert "Do not mark every checklist question answered just because the student gives a thoughtful generic reflection" in prompt
+            return json.dumps({
+                "addressed": True,
+                "next_question": "How does your implementation handle privacy, and what evidence matters?",
+                "checklist_updates": [{"topic_id": "privacy", "question_id": privacy["questions"][0]["id"], "answered": True, "evidence": "Consent is recorded and users can revoke it."}],
+            })
+
+    state = {
+        "active_priority_index": 0,
+        "completed_priority_indexes": [],
+        "priority_order": ["privacy", "security"],
+        "priority_assessments": [
+            {"aspect": "privacy", "reasoning": "Consent and retention", "mitigation": "Check user expectations"},
+            {"aspect": "security", "reasoning": "Token validation", "mitigation": "Test authentication"},
+        ],
+        "tict_checklist": checklist,
+        "turns_on_current_priority": 1,
+    }
+    question, updated = asyncio.run(ReflectionCoach(Chat()).respond(
+        state, [], "Users decide what to share, we delete data after use, and users can report misuse."
+    ))
+
+    assert updated["active_priority_index"] == 1
+    assert updated["completed_priority_indexes"] == [0]
+    assert "security" in question.lower()
+    assert updated["tict_checklist"][1]["questions"][0]["question"] in question or "security" in question.lower()
 
 
 def test_conversation_repository_crud():

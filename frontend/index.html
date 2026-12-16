@@ -5,52 +5,79 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#663366">
   <title>TICT Secure AI Knowledge Assistant | Fontys ICT</title>
-  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/style.css?v=agent-review-5">
 </head>
-<body>
-  <aside class="sidebar" aria-label="Conversation sidebar">
-    <div class="brand">
-      <img class="brand-logo" src="/static/images/tict-logo.png" alt="Technology Impact Cycle Tool">
-      <div class="brand-copy">
-        <span class="brand-institution">Fontys ICT</span>
-        <strong>Secure AI assistant</strong>
-      </div>
-    </div>
-    <button id="new-conversation" class="new-button" aria-label="Start a new conversation">
-      <span aria-hidden="true">+</span> New conversation
-    </button>
-    <p class="sidebar-label">Recent conversations</p>
-    <div id="conversation-list" class="conversation-list"></div>
-    <div class="sidebar-footer">
-      <span>Fontys ICT / Local knowledge base</span>
-    </div>
-  </aside>
-  <main class="chat-shell">
-    <header class="chat-header">
-      <div class="mobile-brand">
-        <img class="mobile-brand-logo" src="/static/images/tict-logo.png" alt="Technology Impact Cycle Tool">
-      </div>
-      <div class="heading-copy">
-        <p class="eyebrow">Fontys ICT <span aria-hidden="true">/</span> TICT</p>
-        <h1>Technology impact reflection</h1>
-        <p>Explore knowledge. Reflect on technology's impact.</p>
-      </div>
-      <button id="health-button" class="health" type="button" aria-label="Show system status">
-        <span id="health-dot"></span><span id="health-label">Checking</span>
+<body class="app-body">
+  <main id="upload-screen" class="upload-screen">
+    <header class="landing-header">
+      <a class="landing-brand" href="/" aria-label="TICT Secure AI home">
+        <img src="/static/images/tict-logo.png" alt="Technology Impact Cycle Tool">
+        <span><strong>Secure AI assistant</strong><small>Fontys ICT · TICT</small></span>
+      </a>
+      <button id="landing-health-button" class="health" type="button" aria-label="Show system status">
+        <span id="landing-health-dot" class="health-dot"></span><span id="landing-health-label">Checking</span>
       </button>
     </header>
+
+    <section class="landing-content" aria-labelledby="landing-title">
+      <p class="landing-kicker"><span class="kicker-mark" aria-hidden="true">✳</span> THINK CLEARER ABOUT YOUR PROJECT</p>
+      <h1 id="landing-title">Every project has an impact.<br><span>Start with what matters.</span></h1>
+      <p class="landing-intro">Share your project or document. Your AI reflection partner will identify the most important concern and help you think it through with thoughtful questions.</p>
+
+      <div id="drop-zone" class="drop-zone" role="region" aria-label="Upload project documents">
+        <input id="project-file" type="file" multiple accept=".zip,.pdf,.docx,.txt,.md,.rst,.csv,.py,.js,.jsx,.ts,.tsx,.json,.yaml,.yml,.toml,.html,.css,.sql,.java,.go,.rs,.cs,.php,.rb,.sh,.ps1">
+        <div class="upload-art" aria-hidden="true"><span>↑</span></div>
+        <h2>Drop your project files here</h2>
+        <p>or <label id="browse-button" for="project-file">browse files</label> from your computer</p>
+        <span class="file-types">ZIP · PDF · DOCX · TXT · code files</span>
+      </div>
+
+      <div id="selected-files" class="selected-files" aria-live="polite" hidden></div>
+      <div class="upload-actions">
+        <p id="upload-status" class="upload-status" aria-live="polite">Your files are processed securely for this analysis.</p>
+        <button id="analyse-button" class="analyse-button" type="button" disabled>Analyse my project <span aria-hidden="true">→</span></button>
+      </div>
+
+      <p class="privacy-note"><span aria-hidden="true">◈</span> Your documents are only used to create this private reflection.</p>
+    </section>
+    <footer class="landing-footer">FONTYS ICT <span>·</span> TECHNOLOGY IMPACT CYCLE TOOL</footer>
+  </main>
+
+  <main id="chat-screen" class="chat-screen" hidden>
+    <header class="chat-header">
+      <div class="chat-brand">
+        <img src="/static/images/tict-logo.png" alt="Technology Impact Cycle Tool">
+        <div><p class="eyebrow">YOUR PROJECT REFLECTION</p><h1>Think it through</h1></div>
+      </div>
+      <div class="chat-header-actions">
+        <button id="new-project" class="new-project-button" type="button"><span aria-hidden="true">＋</span> New project</button>
+      </div>
+    </header>
     <section id="messages" class="messages" aria-live="polite"></section>
+    <div id="chat-loader-template" class="chat-loader" hidden aria-label="The AI is thinking" role="status">
+      <img src="/static/images/tict-logo.png" alt="">
+      <span class="loader-orbit" aria-hidden="true"><i></i><i></i></span>
+      <span class="loader-copy"><strong>Thinking it through</strong><small>Reading your answer…</small></span>
+    </div>
+    <template id="agent-progress-template">
+      <section class="agent-progress" role="status" aria-live="polite">
+        <div class="agent-progress-head">
+          <span class="agent-avatar"><span class="agent-orbit" aria-hidden="true"><i></i><i></i><i></i></span></span>
+          <div class="agent-summary"><strong>Project review in progress</strong><small class="agent-current">Starting your project review…</small></div>
+        </div>
+        <ol class="agent-steps"></ol>
+        <div class="agent-progress-foot"><span class="agent-pulse"></span><span>I'll ask one focused question when the review is ready.</span></div>
+      </section>
+    </template>
     <div class="composer-area">
       <form id="chat-form" class="composer">
-        <button id="direct-button" type="button" title="Ask for a direct answer">Direct answer</button>
-        <textarea id="message-input" rows="1" maxlength="4000"
-          placeholder="Ask a TICT or technology question..." required></textarea>
+        <textarea id="message-input" rows="1" maxlength="4000" placeholder="Continue reflecting on your project…" required></textarea>
         <button class="send-button" type="submit" aria-label="Send message">Send</button>
       </form>
-      <p class="composer-note">Grounded in the TICT knowledge base · Your conversations stay local</p>
+      <p class="composer-note">A thoughtful conversation about your project's impact · Your chat stays local</p>
     </div>
   </main>
   <div id="health-panel" class="health-panel" hidden></div>
-  <script src="/static/js/app.js"></script>
+  <script src="/static/js/app.js?v=agent-review-5"></script>
 </body>
 </html>

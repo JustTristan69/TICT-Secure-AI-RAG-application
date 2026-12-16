@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     manual_embedding_version: str = "manual-hashing-tfidf:token-ngram-v1"
     manual_training_archive: str = "./KnowledgeBase/knowledge-database-V3.zip"
     ollama_chat_model: str = "granite4.2:3b"
+    ollama_analysis_model: str = "granite4.2:3b"
     ollama_context_length: int = 4096
     ollama_think: bool = False
     qdrant_path: str = "./data/vector_db"

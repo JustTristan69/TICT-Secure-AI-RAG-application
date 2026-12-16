@@ -15,6 +15,7 @@ MANUAL_EMBEDDING_VERSION=manual-hashing-tfidf:token-ngram-v1
 MANUAL_TRAINING_ARCHIVE=./KnowledgeBase/knowledge-database-V3.zip
 QDRANT_COLLECTION=tict_knowledge_v3
 OLLAMA_CHAT_MODEL=granite4.2:3b
+OLLAMA_ANALYSIS_MODEL=granite4.2:3b
 OLLAMA_CONTEXT_LENGTH=4096
 OLLAMA_THINK=false
 QDRANT_PATH=./data/vector_db
@@ -58,7 +59,7 @@ ollama pull bge-m3:latest
 ollama pull granite4.2:3b
 ```
 
-`bge-m3:latest` is used for embeddings, `granite4.2:3b` for chat generation. Check installed models with `ollama list`.
+`bge-m3:latest` is used for embeddings. `granite4.2:3b` handles chat replies, reflection follow-ups, and the initial project analysis. Check installed models with `ollama list`.
 
 ## 🧱 Structure
 

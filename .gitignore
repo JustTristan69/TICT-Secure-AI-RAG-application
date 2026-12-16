@@ -6,5 +6,6 @@ __pycache__/
 data/vector_db/
 data/knowledge_base/extracted/
 data/knowledge_base/original/
+data/project_analyses/
 *.log
 
