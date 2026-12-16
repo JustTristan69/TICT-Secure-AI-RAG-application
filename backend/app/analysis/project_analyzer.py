@@ -13,7 +13,7 @@ from app.ingestion.archive_validator import (
 from app.ingestion.html_parser import clean_html
 from app.analysis.tict_checklist import as_prompt_data, checked_template
 MAX_UPLOAD_BYTES = 30 * 1024 * 1024
-MAX_PROJECT_CHARS = 10_000
+MAX_PROJECT_CHARS = 2_000
 MAX_FILE_CHARS = 2_500
 MAX_PROJECT_FILES = 80
 ASPECTS = (
@@ -180,12 +180,21 @@ def extract_project(filename: str, content: bytes) -> tuple[list[tuple[str, str]
 
 def _analysis_prompt(files: list[tuple[str, str]]) -> str:
     project = "\n\n".join(text for _path, text in files)
-    checklist = json.dumps(as_prompt_data(), ensure_ascii=False, separators=(",", ":"))
-    return f'''Perform a complete assessment using the canonical 14-topic, 69-question Technology Impact Cycle Tool (TICT) checklist below. Assess EVERY canonical question independently against the supplied project information and its guidance. A question is answered only when concrete evidence substantially addresses it; silence, a vague mention, or an unverified claim does not count. For every topic, give a risk score from 1 (low) to 5 (very high), confidence from 1 (low) to 5 (high), a concise evidence-based rationale, the IDs of answered questions, and short evidence paraphrases for those answered IDs. Do not mark unanswered items as addressed.
+    raw_checklist = as_prompt_data()
+    compact = [
+        {
+            "topic_id": item["id"],
+            "topic": item["topic"],
+            "questions": [{"id": q["id"], "question": q["question"]} for q in item["questions"]],
+        }
+        for item in raw_checklist
+    ]
+    checklist = json.dumps(compact, ensure_ascii=False, separators=(",", ":"))
+    return f'''Perform a complete assessment using the canonical 14-topic, 69-question Technology Impact Cycle Tool (TICT) checklist below. Assess EVERY canonical question independently against the supplied project information. A question is answered only when concrete evidence substantially addresses it; silence, a vague mention, or an unverified claim does not count. For every topic, give a risk score from 1 (low) to 5 (very high), confidence from 1 (low) to 5 (high), a concise evidence-based rationale, the IDs of answered questions, and short evidence paraphrases for those answered IDs. Do not mark unanswered items as addressed.
 
 Determine the top priority FROM THE COMPLETED CHECKLIST. Rank topic gaps using risk score × unanswered-question fraction, then break ties using higher risk and lower confidence. This is an improvement-first checklist ranking, not a go/no-go decision. The server independently computes the final ordering from your checklist answers; top_priority, priority_order, and priority_reasoning in your JSON are ignored if they conflict with that computed order. Do not let generic vulnerability categories or a separate assessment method influence the ranking. If information is sparse, keep the relevant questions unchecked, use low confidence, and do not claim the project is safe.
 
-Checklist (canonical IDs and question guidance; preserve all IDs):
+Checklist (canonical IDs and questions; preserve all IDs):
 {checklist}
 
 Return only compact valid JSON with this shape:
@@ -260,14 +269,14 @@ async def analyse_project(chat, files: list[tuple[str, str]]) -> dict:
         prompt = _analysis_prompt(project_files)
         try:
             return await chat.generate(
-                system, prompt, max_output_length=1024,
+                system, prompt, max_output_length=200,
                 model=getattr(chat, "analysis_model", getattr(chat, "model", None)),
             )
         except TypeError as exc:
             if "max_output_length" not in str(exc) and "model" not in str(exc):
                 raise
             try:
-                return await chat.generate(system, prompt, max_output_length=1024)
+                return await chat.generate(system, prompt, max_output_length=200)
             except TypeError as fallback_exc:
                 if "max_output_length" not in str(fallback_exc):
                     raise
@@ -294,7 +303,7 @@ async def analyse_project(chat, files: list[tuple[str, str]]) -> dict:
             # still be analysed instead of failing with a 500.
             trimmed = [(path, text) for path, text in files if text.strip()]
             response = None
-            for _ in range(8):
+            for _ in range(2):
                 trimmed = [
                     (path, text[: max(1, len(text) // 2)])
                     for path, text in trimmed
@@ -326,6 +335,40 @@ async def analyse_project(chat, files: list[tuple[str, str]]) -> dict:
     raw_assessments = payload.get("assessments", [])
     if not isinstance(raw_assessments, list):
         raw_assessments = []
+
+    # Build checklist first so we can derive assessments from it if the AI
+    # did not return an assessments array (the prompt only requests checklist).
+    tict_checklist = _normalize_checklist(payload.get("checklist"))
+    checklist_order = _normalize_priority_order(tict_checklist)
+
+    _CHECKLIST_TO_ASPECT = {
+        "legal": "legal",
+        "security": "security",
+        "privacy": "privacy",
+        "safety": "safety",
+        "accessibility": "accessibility",
+        "sustainability": "sustainability",
+        "social_and_ethical": "social_and_ethical",
+        "operational_and_governance": "operational_and_governance",
+    }
+
+    if not raw_assessments:
+        derived_assessments = []
+        for topic in tict_checklist:
+            aspect = _CHECKLIST_TO_ASPECT.get(topic["topic_id"])
+            if aspect:
+                derived_assessments.append({
+                    "aspect": aspect,
+                    "status": "review",
+                    "severity": topic.get("score", 2),
+                    "likelihood": topic.get("score", 2),
+                    "reach": topic.get("score", 2),
+                    "confidence": topic.get("confidence", 1),
+                    "reasoning": topic.get("reasoning", ""),
+                    "mitigation": "Gather relevant evidence and review this area.",
+                })
+        raw_assessments = derived_assessments
+
     supplied = {item.get("aspect"): item for item in raw_assessments if isinstance(item, dict)}
     ordered_items = [item for item in raw_assessments if isinstance(item, dict)]
     assessments = []
@@ -353,8 +396,6 @@ async def analyse_project(chat, files: list[tuple[str, str]]) -> dict:
             "reasoning": str(item.get("reasoning") or "The AI did not provide a detailed assessment.")[:500],
             "mitigation": str(item.get("mitigation") or "Gather relevant evidence and review this area.")[:500],
         })
-    tict_checklist = _normalize_checklist(payload.get("checklist"))
-    checklist_order = _normalize_priority_order(tict_checklist)
     # The model evaluates checklist evidence, but cannot override the priority
     # derived from the normalized 14-topic/69-question checklist.
     top_priority = checklist_order[0]
@@ -376,7 +417,9 @@ async def analyse_project(chat, files: list[tuple[str, str]]) -> dict:
         first_tict_topic["reasoning"] = normalized_priority_reasoning
     raw_first_question = payload.get("first_question")
     unanswered = [item for item in first_tict_topic.get("questions", []) if not item.get("answered")]
-    question = _shape_initial_question(raw_first_question, files, assessments, first_tict_topic, unanswered)
+    question = await _shape_initial_question_llm(chat, files, assessments, first_tict_topic, unanswered)
+    if not question:
+        question = _shape_initial_question(raw_first_question, files, assessments, first_tict_topic, unanswered)
     return {
         "assessments": assessments,
         "first_question": question,
@@ -467,68 +510,262 @@ def reflection_prompt(topic: dict, unanswered: list[dict]) -> str:
     return f"How does your implementation address {prompt}, and what effects should you consider for the people affected?"
 
 
+_LIBRARY_NAMES = {
+    "pymupdf", "pypdf", "python-docx", "docx", "fastapi", "httpx", "ollama",
+    "qdrant", "starlette", "uvicorn", "requests", "flask", "django", "numpy",
+    "pandas", "sklearn", "tensorflow", "torch", "pytest", "unittest",
+}
+
+
+def _clean_anchor(anchor: str) -> str | None:
+    """Return an anchor only if it looks like project code, not an external library."""
+    lower = anchor.casefold()
+    if lower in _LIBRARY_NAMES:
+        return None
+    if "." in anchor or anchor.isupper() or len(anchor) <= 2:
+        return None
+    return anchor
+
+
+def _subsystem_for(anchor: str) -> tuple[str, str] | None:
+    """Map a project anchor to a (subsystem_label, subsystem_action) pair."""
+    lower = anchor.casefold()
+
+    if any(k in lower for k in ("scrape", "extractor", "fetch", "crawl", "parse", "extract", "source")):
+        return ("scraping and extraction pipeline", "collects and parses source material for your review process")
+
+    if any(k in lower for k in ("log", "logger", "logging", "database", "db", "store", "storage", "record")):
+        return ("logging and storage pipeline", "records execution details and stores data across runs")
+
+    if any(k in lower for k in ("approv", "review", "comparator", "filter", "decid")):
+        return ("source review and approval workflow", "decides which sources are suitable and who can approve them")
+
+    if any(k in lower for k in ("secur", "scan", "virustotal", "api_key", "secret", "token", "auth", "perm", "key")):
+        return ("security and access control", "handles authentication, API keys, and external safety checks")
+
+    if any(k in lower for k in ("schedul", "cache", "comput", "run", "pipeline", "job")):
+        return ("compute and scheduling pipeline", "runs, schedules, and caches work across your pipeline")
+
+    return None
+
+
+_SUBSYSTEM_TRADEOFFS = {
+    "scraping": "How do you balance collecting enough source detail against the risk of including outdated, incorrect, or biased sources that could mislead users?",
+    "logging": "How do you balance keeping enough diagnostic detail for troubleshooting against the risk of storing sensitive user or source details longer than necessary?",
+    "storage": "How do you balance keeping enough diagnostic detail for troubleshooting against the risk of storing sensitive user or source details longer than necessary?",
+    "review": "How do you balance guiding reviewers toward quick decisions against preserving their freedom to judge each source independently?",
+    "approval": "How do you balance guiding reviewers toward quick decisions against preserving their freedom to judge each source independently?",
+    "security": "How do you balance strict safety enforcement against workflow delays or false blocks when an external check is slow or uncertain?",
+    "access": "How do you balance strict safety enforcement against workflow delays or false blocks when an external check is slow or uncertain?",
+    "compute": "How do you balance running the full pipeline every time against caching or deferring work to save compute and network?",
+    "scheduling": "How do you balance running the full pipeline every time against caching or deferring work to save compute and network?",
+}
+
+
+def _tradeoff_for_subsystem(label: str) -> str:
+    lower = label.casefold()
+    for key, tradeoff in _SUBSYSTEM_TRADEOFFS.items():
+        if key in lower:
+            return tradeoff
+    return _SUBSYSTEM_TRADEOFFS["security"]
+
+
+def _topic_tradeoff(topic_label: str) -> str:
+    lower = topic_label.casefold()
+    if "privacy" in lower:
+        return "How do you balance keeping enough diagnostic detail for troubleshooting against the risk of storing sensitive user or source details longer than necessary?"
+    if "security" in lower:
+        return "How do you balance strict safety enforcement against workflow delays or false blocks when an external check is slow or uncertain?"
+    if "social" in lower or "ethical" in lower or "autonomy" in lower:
+        return "How do you balance guiding users toward an outcome against leaving them free to decide for themselves?"
+    if "sustainab" in lower:
+        return "How do you balance running the full pipeline every time against caching or deferring work to save compute and network?"
+    if "accessib" in lower:
+        return "How do you keep the interface streamlined while ensuring access for people using different abilities or assistive technology?"
+    if "legal" in lower:
+        return "How do you weigh retaining data for compliance against giving users real choices about their data?"
+    if "humanity" in lower:
+        return "How do you weigh automating contact and processes against preserving meaningful human contact and well-being?"
+    if "safety" in lower:
+        return "How do you weigh moving quickly with automation against protecting people from harm when something fails?"
+    if "operational" in lower or "governance" in lower:
+        return "How do you balance monitoring what happens against taking real responsibility when incidents occur?"
+    return "How do you balance strict safety enforcement against workflow delays or false blocks when an external check is slow or uncertain?"
+
+
 def _shape_initial_question(candidate, files, assessments, tict_topic=None, unanswered=None) -> str:
-    question = " ".join(str(candidate or "").split())
+    del candidate
     unanswered = unanswered or []
     anchors = _project_anchors(files)
-    question_terms = set(re.findall(r"[a-z0-9]+", question.casefold()))
-    gap_terms = _checklist_gap_terms(unanswered)
-    mentions_project_detail = any(anchor.casefold() in question.casefold() for anchor in anchors)
-    mentions_checklist_gap = bool(question_terms & gap_terms)
-    valid_shape = (
-        len(question.split()) <= 45
-        and question.endswith("?")
-        and question.count("?") == 1
-        and question.startswith(("How ", "In what way ", "What assumptions "))
-        and re.search(r"\byour (system|architecture|implementation)\b", question, re.IGNORECASE)
-        and mentions_project_detail
-        and mentions_checklist_gap
-        and not re.search(r"\bwhat if\b|\bwe\b", question, re.IGNORECASE)
-        and not re.search(r"\b(document|file|upload|source|filename)\b", question, re.IGNORECASE)
+
+    observation = ""
+    subsystem_label = ""
+    for anchor in anchors:
+        clean = _clean_anchor(anchor)
+        if clean:
+            subsystem = _subsystem_for(clean)
+            if subsystem:
+                label, action = subsystem
+                observation = f"Your {label} {action}. "
+                subsystem_label = label
+                break
+
+    topic_label = str(tict_topic.get("topic", "project impact")).lower() if tict_topic else ""
+    if not observation:
+        if topic_label:
+            observation = f"Your project handles {topic_label} considerations. "
+        else:
+            observation = "Your project makes design choices that affect people. "
+
+    # Pick the trade-off from the observed subsystem when available,
+    # otherwise fall back to the TICT topic. This keeps the tension aligned
+    # with the component named in the context sentence.
+    if subsystem_label:
+        question = _tradeoff_for_subsystem(subsystem_label)
+    elif topic_label:
+        question = _topic_tradeoff(topic_label)
+    else:
+        aspect = assessments[0]["aspect"] if assessments else "project impact"
+        question = (
+            f"What could go wrong for people affected by your work in {aspect}, "
+            f"and what choices have you made to prevent it?"
+        )
+
+    result = observation + question
+    # Guardrails: exactly one trailing question mark, under 45 words
+    result = result.rstrip("?.") + "?"
+    words = result.split()
+    if len(words) > 45:
+        result = " ".join(words[:44]).rstrip(",;: ") + "?"
+    return result
+
+
+async def _shape_initial_question_llm(
+    chat,
+    files: list[tuple[str, str]],
+    assessments: list[dict],
+    tict_topic: dict | None,
+    unanswered: list[dict],
+) -> str | None:
+    """Use the LLM to generate a two-sentence Socratic opening question."""
+    for _attempt in range(5):
+        try:
+            anchors = _project_anchors(files)
+            subsystem_label = ""
+            subsystem_action = ""
+            for anchor in anchors:
+                clean = _clean_anchor(anchor)
+                if clean:
+                    subsystem = _subsystem_for(clean)
+                    if subsystem:
+                        subsystem_label, subsystem_action = subsystem
+                        break
+
+            topic_label = str(tict_topic.get("topic", "project impact")).lower() if tict_topic else ""
+            gap = unanswered[0].get("question", "") if unanswered else ""
+
+            context = "\n".join(text for _path, text in files)[:2000]
+            prompt = f"""You are a Socratic architectural reflection coach. Open the reflection session by asking one high-level architectural question that prompts the developer to examine a genuine trade-off, blind spot, or failure mode in a core subsystem of their project.
+
+Mandatory 2-Sentence Structure:
+Write exactly two short sentences under 45 words total:
+1. Subsystem Context Hook (1 sentence): Ground the opening in a concrete high-level workflow or component of the project (e.g., security and access control, source review and approval workflow, scraping and filtering pipeline).
+2. Core Trade-Off Question (1 sentence): Ask one open question ending with a single ? that probes a competing priority, blind spot, or failure mode belonging to that exact subsystem.
+
+Rules:
+- Subsystem level only: Focus on meaningful workflows and component interactions, never minor helper functions or syntax details.
+- Strict subsystem-tension alignment: The trade-off must logically belong to the subsystem named in sentence 1 (e.g., strict safety checks vs workflow delays for security; automated filtering vs excluding valid sources for extraction).
+- No generic filler: Never use placeholders like "a specific part of your implementation" or "how your code works."
+- Word limit: Under 45 words total.
+- Single question: Ask exactly one question ending with ?. Never stack multiple questions.
+- No solutions or lecturing: Do not suggest fixes or best practices.
+- Zero internal leakage: Never output rubric terms, category names, priority labels, turn counts, or scores.
+- Return ONLY the two sentences, no JSON, no markdown, no preamble.
+
+Subsystem: {subsystem_label or "project"} — {subsystem_action or "the project's design choices"}
+TICT topic: {topic_label}
+Open gap: {gap}
+Project context: {context}"""
+
+            system = "You are a concise Socratic architectural reflection coach. Output exactly two sentences under 45 words total. Sentence 1 names a concrete subsystem. Sentence 2 asks one open trade-off question ending with ?. No JSON, no markdown, no preamble, no labels like 'Sentence 1:' or 'Context:'."
+            response = await chat.generate(system, prompt, max_output_length=300, format=None)
+            if isinstance(response, str) and response.strip():
+                cleaned = _clean_initial_question(response)
+                if cleaned:
+                    return cleaned
+        except Exception:
+            pass
+    return None
+
+
+def _clean_initial_question(raw: str) -> str | None:
+    """Clean and validate an AI-generated initial question.
+
+    Returns a compliant 2-sentence question under 45 words, or None if the
+    AI output cannot be repaired into compliance.
+    """
+    cleaned = raw.strip()
+    # Strip markdown code fences
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.IGNORECASE).strip()
+    # Extract text from JSON-wrapped responses
+    if cleaned.startswith("{") and cleaned.endswith("}"):
+        try:
+            parsed = json.loads(cleaned)
+            if isinstance(parsed, dict):
+                extracted = _extract_string_from_json(parsed)
+                if extracted:
+                    cleaned = extracted
+        except (ValueError, TypeError):
+            return None
+    # Strip internal labels and prefixes (zero internal leakage)
+    cleaned = re.sub(
+        r"^(?:sentence\s*\d+\s*[:.]?\s*|subsystem\s*(?:context\s*hook)?\s*[:.]?\s*|core\s*trade.?off\s*question\s*[:.]?\s*|context\s*hook\s*[:.]?\s*|trade.?off\s*question\s*[:.]?\s*)",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
     )
-    if valid_shape:
-        return question
-
-    if tict_topic:
-        if anchors and unanswered:
-            anchor = anchors[0]
-            checklist_question = unanswered[0].get("question", "the unanswered impact").rstrip("?")
-            grounded = (
-                f"How does your implementation's {anchor} connect to the unanswered TICT question "
-                f"‘{checklist_question}’, and what evidence would help you reason through it?"
-            )
-            if len(grounded.split()) <= 45:
-                return grounded
-
-        
-        topic_label = tict_topic.get("topic", "project impact").lower()
-        if anchors and unanswered:
-            anchor = anchors[0]
-            checklist_question = unanswered[0].get("question", f"the unresolved {topic_label} impact").rstrip("?")
-            return (
-                f"How does your implementation's {anchor} connect to the unanswered TICT question "
-                f"‘{checklist_question}’, and what evidence could help you reason through its effects?"
-            )
-        return f"How does your implementation affect people through {topic_label}, and what evidence or assumptions shape those effects?"
-
-    context_text = " ".join(text for _name, text in files).casefold()
-    aspect = assessments[0]["aspect"]
-    mechanisms = {
-        "security": (("token", "authentication"), "authentication and token validation"),
-        "privacy": (("consent", "personal data", "collect"), "personal-data collection and consent"),
-        "safety": (("failure", "safety", "harm"), "failure handling and its effects on users"),
-        "accessibility": (("accessibility", "assistive", "interface"), "the interface and access for different users"),
-        "sustainability": (("energy", "compute", "resource"), "resource use across development and operation"),
-        "social_and_ethical": (("bias", "fairness", "user"), "how decisions affect different user groups"),
-        "operational_and_governance": (("monitor", "incident", "responsib"), "monitoring and responsibility when incidents occur"),
-        "legal": (("retain", "license", "consent"), "data retention and choices available to users"),
+    # Normalize whitespace
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    # Split into sentences
+    raw_parts = re.split(r"(?<=[.!?])\s+", cleaned)
+    parts = [p.strip() for p in raw_parts if p.strip()]
+    if len(parts) < 2:
+        return None
+    sentence1 = parts[0].rstrip(".?!")
+    sentence2 = " ".join(parts[1:]).rstrip(".?!")
+    if not sentence2.endswith("?"):
+        sentence2 += "?"
+    # Question must be substantial (not just "How does API?")
+    q_words = sentence2.split()
+    if len(q_words) < 7:
+        return None
+    # Question must start with a question word
+    q_first = q_words[0].casefold().rstrip("?.,")
+    _QUESTION_WORDS = {
+        "how", "what", "why", "can", "do", "does", "will", "could", "would",
+        "should", "is", "are", "where", "when", "who", "whom", "whose",
     }
-    keywords, mechanism = mechanisms.get(aspect, ((), "the decisions and controls in your implementation"))
-    if keywords and not any(keyword in context_text for keyword in keywords):
-        mechanism = "the decisions and controls in your implementation"
-    if "your implementation" in mechanism:
-        return "How does your implementation's access control shape who can affect people’s data, and what consequences follow when those assumptions fail?"
-    return f"How does your implementation handle {mechanism}, and what assumptions shape its consequences for affected people?"
+    if q_first not in _QUESTION_WORDS:
+        return None
+    # Reject truncated sentences: last word before ? must not be an incomplete
+    # connector or short word that suggests mid-thought cutoff.
+    _INCOMPLETE_LAST_WORDS = {
+        "the", "and", "or", "for", "to", "in", "of", "vs", "at", "on", "by",
+        "with", "from", "as", "is", "are", "an", "a", "per", "via", "than",
+        "into", "then", "their", "its", "his", "her",
+        "user", "data", "system", "api", "code", "file", "check", "time",
+    }
+    last_word = q_words[-1].casefold().rstrip("?.,!")
+    if last_word in _INCOMPLETE_LAST_WORDS:
+        return None
+    cleaned = sentence1 + ". " + sentence2
+    words = cleaned.split()
+    if len(words) > 45:
+        cleaned = " ".join(words[:44]).rstrip(",;: ") + "?"
+    if len(cleaned.split()) < 2 or "?" not in cleaned:
+        return None
+    return cleaned
 
 
 def _project_anchors(files: list[tuple[str, str]]) -> list[str]:
@@ -550,6 +787,76 @@ def _project_anchors(files: list[tuple[str, str]]) -> list[str]:
             continue
         anchors.append(value)
     return anchors
+
+
+def _extract_string_from_json(obj, require_question: bool = False) -> str | None:
+    """Recursively find the best sentence-like string value in parsed JSON.
+
+    Prefers strings containing a question mark, then the longest string that
+    looks like a sentence rather than an identifier or short key.
+    """
+    candidates: list[str] = []
+
+    def walk(node) -> None:
+        if isinstance(node, str):
+            s = node.strip()
+            if s:
+                candidates.append(s)
+        elif isinstance(node, dict):
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(obj)
+    if not candidates:
+        return None
+
+    _QUESTION_WORDS = {
+        "how", "what", "why", "can", "do", "does", "will", "could", "would",
+        "should", "is", "are", "where", "when", "who", "whom", "whose",
+    }
+
+    def looks_like_question(s: str) -> bool:
+        lower = s.casefold()
+        words = set(lower.split())
+        return bool(words & _QUESTION_WORDS) or "." in s
+
+    # Prefer strings containing a question mark
+    with_q = [c for c in candidates if "?" in c]
+    pool = with_q if with_q else candidates
+    # Ignore short identifiers
+    pool = [c for c in pool if len(c) > 10] or pool
+    if require_question:
+        pool = [c for c in pool if looks_like_question(c)] or pool
+    if not pool:
+        return None
+    return max(pool, key=len)
+
+
+def _looks_like_question(s: str) -> bool:
+    """Return True if s looks like a real question (starts with or contains a question word)."""
+    if not s:
+        return False
+    lower = s.casefold().strip()
+    core = lower.rstrip("?").strip()
+    if not core:
+        return False
+    words = core.split()
+    _QUESTION_WORDS = {
+        "how", "what", "why", "can", "do", "does", "will", "could", "would",
+        "should", "is", "are", "where", "when", "who", "whom", "whose",
+    }
+    # Must start with a question word
+    if words and words[0] in _QUESTION_WORDS:
+        return True
+    # Or contain a question word not as the very last token
+    for i, w in enumerate(words):
+        if w in _QUESTION_WORDS and i < len(words) - 1:
+            return True
+    return False
+
 
 def _checklist_gap_terms(unanswered: list[dict]) -> set[str]:
     if not unanswered:

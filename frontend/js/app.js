@@ -106,6 +106,7 @@ function setAgentProgress(stage, message) {
   activeAgentProgress.querySelector(".agent-current").textContent = message || current.querySelector("strong").textContent;
   if (stage === "done") {
     activeAgentProgress.classList.add("finished");
+    activeAgentProgress.querySelector("strong").textContent = "Project review complete";
     steps.forEach((item) => {
       item.classList.remove("active", "pending");
       item.classList.add("complete");
@@ -127,7 +128,8 @@ function addInitialQuestion(content) {
   chatScreen.classList.remove("project-review-active");
   if (activeAgentProgress) {
     activeAgentProgress.classList.add("finished");
-    activeAgentProgress.querySelector(".agent-current").textContent = "Review complete · over to you";
+    activeAgentProgress.querySelector("strong").textContent = "Project review complete";
+    activeAgentProgress.querySelector(".agent-current").textContent = "Ready for your reflection.";
     activeAgentProgress = null;
   }
   addMessage("assistant", content);

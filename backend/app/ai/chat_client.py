@@ -30,25 +30,28 @@ class ChatClient:
         prompt: str,
         max_output_length: int | None = None,
         model: str | None = None,
+        format: str | None = "json",
     ) -> str:
         output_length = max_output_length or self.max_output_length
+        payload: dict = {
+            "model": model or self.default_model,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": prompt},
+            ],
+            "stream": False,
+            "think": self.think,
+            "options": {
+                "num_predict": output_length,
+                "num_ctx": 4096,
+            },
+        }
+        if format:
+            payload["format"] = format
         async with httpx.AsyncClient(timeout=None) as client:
             response = await client.post(
                 f"{self.base_url}/api/chat",
-                json={
-                    "model": model or self.default_model,
-                    "messages": [
-                        {"role": "system", "content": system},
-                        {"role": "user", "content": prompt},
-                    ],
-                    "stream": False,
-                    "think": self.think,
-                    "format": "json",
-                    "options": {
-                        "num_predict": output_length,
-                        "num_ctx": self.context_length,
-                    },
-                },
+                json=payload,
                 timeout=self.timeout,
             )
             response.raise_for_status()
@@ -69,7 +72,7 @@ class ChatClient:
                     "think": self.think,
                     "options": {
                         "num_predict": self.max_output_length,
-                        "num_ctx": self.context_length,
+                        "num_ctx": 4096,
                     },
                 },
                 timeout=self.timeout,

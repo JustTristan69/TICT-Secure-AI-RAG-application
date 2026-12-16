@@ -731,13 +731,6 @@ body.app-body {
   gap: 12px;
 }
 .chat-loader[hidden] { display: none !important; }
-.chat-loader > img {
-  display: block;
-  width: 76px;
-  height: auto;
-  flex: 0 0 auto;
-  opacity: .95;
-}
 .loader-orbit {
   position: relative;
   display: inline-block;
@@ -852,9 +845,13 @@ body.app-body {
 @keyframes agent-pulse { 50% { opacity: .4; transform: scale(.8); } }
 @keyframes agent-active { 50% { box-shadow: 0 0 0 6px rgba(117, 71, 121, .05); } }
 .agent-progress.finished { border-color: #d9e9df; }
+.agent-progress.finished .agent-orbit { animation: none; border-color: #38a169; }
+.agent-progress.finished .agent-orbit i { display: none; }
+.agent-progress.finished .agent-orbit::after { content: "✓"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; font-weight: bold; color: #38a169; }
 .agent-progress.finished .agent-live { border-color: #d1e7d8; color: #3a7951; background: #f4fbf6; }
 .agent-progress.finished .agent-live i { background: #38a169; animation: none; box-shadow: none; }
 .agent-progress.finished .agent-progress-foot { color: #568168; background: #f7fbf8; }
+.agent-progress.finished .agent-pulse { animation: none; background: #38a169; box-shadow: none; }
 .agent-progress.failed { border-color: #f0d2d4; }
 .agent-progress.failed .agent-live { border-color: #f0d2d4; color: #a4424d; background: #fff7f7; }
 .agent-progress.failed .agent-live i { background: #d45662; animation: none; }

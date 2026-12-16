@@ -29,8 +29,8 @@ class Settings(BaseSettings):
     chunk_overlap: int = 100
     embedding_batch_size: int = 8
     max_input_length: int = 4000
-    max_output_length: int = 800
-    generation_timeout: int = 300
+    max_output_length: int = 300
+    generation_timeout: int = 120
     embedding_timeout: int = 600
     rate_limit_per_minute: int = 30
 

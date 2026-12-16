@@ -68,9 +68,9 @@ def configure(repository: MongoRepository, chat) -> APIRouter:
                 analysis_started = asyncio.get_running_loop().time()
                 analysis_phases = [
                     (0.0, "reasoning", "Assessing checklist coverage and project impacts"),
-                    (12.0, "reasoning", "Reviewing how the project handles its highest-priority topic"),
-                    (28.0, "reasoning", "Checking which checklist gaps are supported by concrete evidence"),
-                    (48.0, "reasoning", "Ranking unanswered checklist questions and their impact"),
+                    (6.0, "reasoning", "Reviewing how the project handles its highest-priority topic"),
+                    (15.0, "reasoning", "Checking which checklist gaps are supported by concrete evidence"),
+                    (28.0, "reasoning", "Ranking unanswered checklist questions and their impact"),
                 ]
                 for elapsed, phase, message in analysis_phases:
                     remaining = max(0.0, elapsed - (asyncio.get_running_loop().time() - analysis_started))
