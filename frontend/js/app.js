@@ -5,6 +5,10 @@ const form = document.getElementById("chat-form");
 const input = document.getElementById("message-input");
 const projectFile = document.getElementById("project-file");
 const dropZone = document.getElementById("drop-zone");
+const repoSection = document.getElementById("repo-section");
+const repoUrl = document.getElementById("repo-url");
+const repoBranch = document.getElementById("repo-branch");
+const repoToken = document.getElementById("repo-token");
 const uploadStatus = document.getElementById("upload-status");
 const analyseButton = document.getElementById("analyse-button");
 const selectedFilesEl = document.getElementById("selected-files");
@@ -16,6 +20,33 @@ const chatLoaderTemplate = document.getElementById("chat-loader-template");
 let conversationId = null;
 let selectedFiles = [];
 let analysisInProgress = false;
+function repositoryUrlInfo(value) {
+  const raw = value.trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw.includes("://") ? raw : `https://${raw}`);
+    if (!["http:", "https:"].includes(parsed.protocol)) return null;
+    const host = parsed.hostname.toLowerCase();
+    const gitlabHosts = ["gitlab.com", "www.gitlab.com", "git.fhict.nl"];
+    const provider = ["github.com", "www.github.com"].includes(host)
+      ? "GitHub"
+      : gitlabHosts.includes(host) ? "GitLab" : null;
+    if (!provider) return null;
+    let path = decodeURIComponent(parsed.pathname).replace(/^\/+|\/+$/g, "");
+    if (path.endsWith(".git")) path = path.slice(0, -4);
+    if (provider === "GitHub") path = path.split("/").slice(0, 2).join("/");
+    if (provider === "GitLab" && path.includes("/-/")) path = path.split("/-/")[0];
+    return path.split("/").filter(Boolean).length >= 2 ? {provider, url: parsed} : null;
+  } catch {
+    return null;
+  }
+}
+let sourceMode = "upload";
+let repoProvider = null;
+
+const providerGitHub = document.getElementById("provider-github");
+const providerGitLab = document.getElementById("provider-gitlab");
+const repoProviderSelect = document.getElementById("repo-provider-select");
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
@@ -143,12 +174,25 @@ function showUpload() {
   input.value = "";
   resizeInput();
   projectFile.disabled = false;
+  repoUrl.disabled = false;
+  repoBranch.disabled = false;
+  repoToken.disabled = false;
   analysisInProgress = false;
   if (activeUploadRequest) activeUploadRequest.abort();
   activeUploadRequest = null;
   activeAgentProgress = null;
   updateSelectedFiles([]);
   projectFile.value = "";
+  repoUrl.value = "";
+  repoBranch.value = "";
+  repoToken.value = "";
+  repoProvider = null;
+  providerGitHub.classList.remove("active");
+  providerGitLab.classList.remove("active");
+  providerGitHub.setAttribute("aria-checked", "false");
+  providerGitLab.setAttribute("aria-checked", "false");
+  repoProviderSelect.hidden = true;
+  repoSection.hidden = true;
   analyseButton.disabled = true;
   uploadStatus.textContent = "Your files are processed securely for this analysis.";
   uploadScreen.scrollTop = 0;
@@ -266,8 +310,190 @@ projectFile.addEventListener("change", () => updateSelectedFiles(projectFile.fil
 });
 dropZone.addEventListener("drop", (event) => updateSelectedFiles(event.dataTransfer.files));
 
+const modeUpload = document.getElementById("mode-upload");
+const modeRepo = document.getElementById("mode-repo");
+
+function setSourceMode(mode) {
+  sourceMode = mode;
+  const isRepo = mode === "repo";
+  modeUpload.classList.toggle("active", !isRepo);
+  modeRepo.classList.toggle("active", isRepo);
+  modeUpload.setAttribute("aria-checked", String(!isRepo));
+  modeRepo.setAttribute("aria-checked", String(isRepo));
+  dropZone.hidden = isRepo;
+  if (!isRepo) {
+    repoProvider = null;
+    providerGitHub.classList.remove("active");
+    providerGitLab.classList.remove("active");
+    providerGitHub.setAttribute("aria-checked", "false");
+    providerGitLab.setAttribute("aria-checked", "false");
+  }
+  repoProviderSelect.hidden = !isRepo;
+  repoSection.hidden = !isRepo || repoProvider === null;
+  projectFile.disabled = isRepo;
+  updateSelectedFiles([]);
+  analyseButton.disabled = true;
+  uploadStatus.textContent = isRepo && repoProvider
+    ? `Enter a ${repoProvider} repository URL to analyse.`
+    : isRepo
+      ? "Select GitHub or GitLab to connect a repository."
+      : "Your files are processed securely for this analysis.";
+}
+
+modeUpload.addEventListener("click", () => setSourceMode("upload"));
+modeRepo.addEventListener("click", () => setSourceMode("repo"));
+
+function selectProvider(provider) {
+  repoProvider = provider;
+  providerGitHub.classList.toggle("active", provider === "GitHub");
+  providerGitLab.classList.toggle("active", provider === "GitLab");
+  providerGitHub.setAttribute("aria-checked", String(provider === "GitHub"));
+  providerGitLab.setAttribute("aria-checked", String(provider === "GitLab"));
+  repoProviderSelect.hidden = false;
+  repoSection.hidden = false;
+  repoUrl.placeholder = provider === "GitHub"
+    ? "https://github.com/owner/repo"
+    : "https://gitlab.com/group/project or https://git.fhict.nl/group/project";
+  uploadStatus.textContent = `Enter a ${provider} repository URL to analyse.`;
+  validateRepoForm();
+}
+
+providerGitHub.addEventListener("click", () => selectProvider("GitHub"));
+providerGitLab.addEventListener("click", () => selectProvider("GitLab"));
+
+function validateRepoForm() {
+  const info = repositoryUrlInfo(repoUrl.value);
+  const valid = Boolean(info && info.provider === repoProvider);
+  const wasDisabled = analyseButton.disabled;
+  analyseButton.disabled = !valid || analysisInProgress;
+  if (info && repoProvider && info.provider !== repoProvider) {
+    uploadStatus.textContent = `You selected ${repoProvider}; choose ${info.provider} to analyse this URL.`;
+  } else if (valid) {
+    uploadStatus.textContent = `Ready to analyse this ${info.provider} repository.`;
+  }
+  if (valid && wasDisabled && !analysisInProgress) {
+    // Make sure the enable action is actually visible on short screens.
+    requestAnimationFrame(() => analyseButton.scrollIntoView({block: "nearest", behavior: "smooth"}));
+  }
+  return valid;
+}
+
+repoUrl.addEventListener("input", validateRepoForm);
+repoBranch.addEventListener("input", validateRepoForm);
+repoToken.addEventListener("input", validateRepoForm);
+
+async function startRepoReview() {
+  if (analysisInProgress) return;
+  const url = repoUrl.value.trim();
+  const urlInfo = repositoryUrlInfo(url);
+  if (!urlInfo || urlInfo.provider !== repoProvider) return;
+  analysisInProgress = true;
+  analyseButton.disabled = true;
+  repoUrl.disabled = true;
+  repoBranch.disabled = true;
+  repoToken.disabled = true;
+  showChat();
+  messagesEl.innerHTML = "";
+  addAgentProgress();
+  setAgentProgress("uploading", `Fetching ${repoProvider} repository…`);
+  uploadStatus.textContent = `Your ${repoProvider} repository is being fetched and analysed…`;
+  try {
+    const result = await new Promise((resolve, reject) => {
+      const controller = new AbortController();
+      activeUploadRequest = { abort: () => controller.abort() };
+      fetch("/api/projects/analyse-repo", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+          repo_url: url,
+          branch: repoBranch.value.trim() || undefined,
+          access_token: repoToken.value.trim() || undefined,
+        }),
+        signal: controller.signal,
+      }).then(async (response) => {
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.detail || `Repository analysis failed (${response.status})`);
+        }
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let streamedResult = null;
+        let streamedError = null;
+        while (true) {
+          const {done, value} = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, {stream: true});
+          const parts = buffer.split("\n\n");
+          buffer = parts.pop();
+          for (const part of parts) {
+            if (!part.startsWith("data: ")) continue;
+            let payload;
+            try {
+              payload = JSON.parse(part.slice(6));
+            } catch {
+              continue;
+            }
+            if (payload.progress) {
+              setAgentProgress(payload.progress.stage, payload.progress.message);
+              const stageIndex = {reading: 1, checklist: 2, reasoning: 3, question: 4}[payload.progress.stage];
+              const step = stageIndex === undefined ? null : activeAgentProgress?.querySelectorAll(".agent-steps li")[stageIndex];
+              if (step && payload.progress.stage === "checklist") step.querySelector("small").textContent = "Comparing repository evidence with TICT questions";
+              if (step && payload.progress.stage === "reasoning") step.querySelector("small").textContent = "Assessing checklist coverage and repository impacts";
+              if (step && payload.progress.stage === "question") step.querySelector("small").textContent = "Shaping an open-ended question from repository code";
+            }
+            if (payload.error) streamedError = new Error(payload.error);
+            if (payload.result) streamedResult = payload.result;
+          }
+        }
+        if (streamedError) {
+          reject(streamedError);
+          return;
+        }
+        if (streamedResult) {
+          resolve(streamedResult);
+          return;
+        }
+        reject(new Error("The repository analysis stream ended before it returned a result"));
+      }).catch((error) => {
+        if (error.name === "AbortError") {
+          reject(new Error("Repository analysis was interrupted"));
+        } else {
+          reject(error);
+        }
+      });
+    });
+    activeUploadRequest = null;
+    analysisInProgress = false;
+    conversationId = result.conversation.id;
+    setAgentProgress("done", "Repository review complete");
+    addInitialQuestion(result.message.content);
+    input.focus();
+  } catch (error) {
+    activeUploadRequest = null;
+    analysisInProgress = false;
+    chatScreen.classList.remove("project-review-active");
+    if (activeAgentProgress) finishAgentProgress(error.message, true);
+    const errorMessage = addMessage("assistant", `I couldn't finish reviewing that repository: ${error.message}`);
+    const retryButton = document.createElement("button");
+    retryButton.type = "button";
+    retryButton.className = "agent-retry-button";
+    retryButton.textContent = "Try another repository";
+    retryButton.onclick = () => { showUpload(); setSourceMode("repo"); };
+    errorMessage.appendChild(retryButton);
+    analyseButton.disabled = false;
+    repoUrl.disabled = false;
+    repoBranch.disabled = false;
+    repoToken.disabled = false;
+  }
+}
+
 async function startProjectReview() {
-  if (analysisInProgress || selectedFiles.length === 0) return;
+  if (analysisInProgress) return;
+  if (sourceMode === "repo") {
+    return startRepoReview();
+  }
+  if (selectedFiles.length === 0) return;
   analysisInProgress = true;
   analyseButton.disabled = true;
   projectFile.disabled = true;
@@ -412,7 +638,13 @@ async function startProjectReview() {
   }
 }
 
-analyseButton.onclick = startProjectReview;
+analyseButton.onclick = () => {
+  if (sourceMode === "repo") {
+    startRepoReview();
+  } else {
+    startProjectReview();
+  }
+};
 document.getElementById("new-project").onclick = showUpload;
 input.addEventListener("input", resizeInput);
 input.addEventListener("keydown", (event) => {

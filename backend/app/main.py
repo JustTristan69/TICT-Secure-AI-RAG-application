@@ -47,7 +47,7 @@ chat = ChatClient(
 analysis_chat = ChatClient(
     settings.ollama_base_url,
     settings.ollama_analysis_model,
-    settings.generation_timeout,
+    max(settings.generation_timeout, 300),
     settings.max_output_length,
     settings.ollama_context_length,
     settings.ollama_think,

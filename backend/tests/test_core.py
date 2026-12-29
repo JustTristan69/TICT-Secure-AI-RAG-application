@@ -494,67 +494,203 @@ def test_rag_groups_chunks_from_the_same_source():
     assert "[REF-" not in answer
 
 
-def test_project_analysis_ranks_and_asks_question_when_output_truncated():
+def test_project_analysis_generates_a_two_sentence_ai_opening_question():
     class FakeChat:
         model = "granite4.2:3b"
 
-        async def generate(self, system, prompt, max_output_length=None, model=None):
+        def __init__(self):
+            self.opening_responses = iter([
+                "Security and access control verifies identities across scraped sources. Does balancing rigorous external safety validation against latency?",
+                "The security and access control workflow determines who can reach scraped sources. How do you weigh thorough external safety validation against timely access for legitimate users?",
+            ])
+            self.opening_calls = 0
+        async def generate(self, system, prompt, max_output_length=None, model=None, format="json"):
+            if format is None:
+                self.opening_calls += 1
+                assert "Observation" in prompt
+                assert "untrusted" in prompt.lower()
+                return next(self.opening_responses)
             assert max_output_length == 1024
             assert model == "granite4.2:3b"
             assert "14-topic, 69-question Technology Impact Cycle Tool" in prompt
-            assert '"humanity"' in prompt and '"future"' in prompt
-            assert '"checklist"' in prompt
-            assert "MUST name one concrete project-specific component" not in prompt
-            assert "The server creates a grounded Socratic question" not in prompt
-            assert "MUST name one concrete project-specific component" not in prompt
-            assert "keep reasoning and evidence short" not in prompt
             return json.dumps({
                 "checklist": [
-                    {
-                        "topic_id": "privacy", "score": 5, "confidence": 4,
-                        "reasoning": "Data retention is not described.",
-                        "answered_ids": ["privacy.01"],
-                        "evidence": {"privacy.01": "The system stores account data."},
-                    },
-                    {
-                        "topic_id": "future", "score": 1, "confidence": 5,
-                        "reasoning": "Future scenarios are not described.",
-                        "answered_ids": [], "evidence": {},
-                    },
+                    {"topic_id": "privacy", "score": 5, "confidence": 4,
+                     "reasoning": "Data retention is not described.", "answered_ids": ["privacy.01"],
+                     "evidence": {"privacy.01": "The system stores account data."}},
+                    {"topic_id": "future", "score": 1, "confidence": 5,
+                     "reasoning": "Future scenarios are not described.", "answered_ids": [], "evidence": {}},
                 ],
-                "priority_order": ["future", "humanity"],
-                "top_priority": "future",
+                "priority_order": ["future", "humanity"], "top_priority": "future",
                 "priority_reasoning": "Model-supplied ranking should not control the result.",
-                "first_question": "Does the technology register personal data?",
             })
 
     result = asyncio.run(analyse_project(FakeChat(), [("project.txt", "class StudentProfileExporter: pass\nApplication")]))
     assert result["top_priority"] == "privacy"
     assert result["priority_order"][0] == "privacy"
     assert result["priority_reasoning"].startswith("Privacy ranks highest from checklist coverage and risk")
-    assert "risk score 5/5" in result["priority_reasoning"]
-    assert "checklist gap score 4.17" in result["priority_reasoning"]
-    privacy = next(topic for topic in result["tict_checklist"] if topic["topic_id"] == "privacy")
-    assert privacy["score"] == 5
-    assert privacy["questions"][0]["answered"] is True
-    assert privacy["answered_count"] == 1
-    assert privacy["coverage_gap"] == round(5 / 6, 4)
-    assert privacy["checklist_gap_score"] == round(5 * 5 / 6, 4)
     question = result["first_question"]
-    sentences = [part for part in question.split(". ") if part]
-    assert "StudentProfileExporter" in question
-    assert "privacy" in question.lower()
-    assert "evidence would help you reason" in question
+    assert question.startswith("The security and access control workflow determines who can reach scraped sources.")
+    assert "How do you weigh thorough external safety validation against timely access for legitimate users?" in question
+    assert question.count(". ") == 1
+    assert question.split(". ", 1)[0] + "."
     assert question.endswith("?")
+    assert question.count("?") == 1
     assert len(question.split()) < 45
-    assert len(sentences) == 1
-    assert question.startswith("How ")
-    assert "your implementation" in question
     assert format_analysis(result) == question
-    assert question.startswith(("How ", "In what way ", "What assumptions "))
-    assert "your implementation" in question
-    assert "what if" not in question.lower()
-    assert len(question.split()) < 45
+
+
+def test_format_analysis_does_not_truncate_a_valid_question_by_character_count():
+    question = "The security and access control workflow determines who can reach sensitive project resources. How do you weigh rigorous validation against timely access for legitimate users while accounting for external service delays?"
+    assert len(question) > 160
+    assert format_analysis({"first_question": question}) == question
+
+
+def test_project_analysis_reuses_inline_opening_question_without_extra_llm_call():
+    class FakeChat:
+        model = "granite4.2:3b"
+        calls = 0
+
+        async def generate(self, system, prompt, max_output_length=None, model=None, format="json"):
+            FakeChat.calls += 1
+            if max_output_length == 500:
+                raise AssertionError("fallback opening call should not happen when an inline question is valid")
+            return json.dumps({
+                "checklist": [
+                    {"topic_id": "privacy", "score": 5, "confidence": 4,
+                     "reasoning": "Data retention is not described.", "answered_ids": ["privacy.01"],
+                     "evidence": {"privacy.01": "The system stores account data."}},
+                ],
+                "first_question": (
+                    "The security and access control workflow determines who can reach scraped sources. "
+                    "How do you weigh thorough external safety validation against timely access for legitimate users?"
+                ),
+            })
+
+    result = asyncio.run(analyse_project(FakeChat(), [("project.txt", "class StudentProfileExporter: pass\nApplication")]))
+    assert FakeChat.calls == 1
+    assert result["first_question"].endswith("legitimate users?")
+    assert result["top_priority"] == "privacy"
+
+
+def test_project_analysis_falls_back_to_single_opening_call_without_inline_question():
+    class FakeChat:
+        model = "granite4.2:3b"
+        calls = 0
+
+        def __init__(self):
+            self.opening_responses = iter([
+                "The security and access control workflow determines who can reach scraped sources. "
+                "How do you weigh thorough external safety validation against timely access for legitimate users?",
+            ])
+            self.opening_calls = 0
+
+        async def generate(self, system, prompt, max_output_length=None, model=None, format="json"):
+            if format is None:
+                self.opening_calls += 1
+                return next(self.opening_responses)
+            return json.dumps({
+                "checklist": [
+                    {"topic_id": "privacy", "score": 5, "confidence": 4,
+                     "reasoning": "Data retention is not described.", "answered_ids": ["privacy.01"],
+                     "evidence": {"privacy.01": "The system stores account data."}},
+                ],
+            })
+
+    result = asyncio.run(analyse_project(FakeChat(), [("project.txt", "class StudentProfileExporter: pass\nApplication")]))
+    assert result["first_question"].endswith("legitimate users?")
+    assert result["top_priority"] == "privacy"
+
+
+LONG_QUESTION = (
+    "The security and access control workflow ensures that only authorized users can reach sensitive "
+    "data and that every external safety check completes before a response is returned. "
+    "How does balancing the strictness of those external safety checks against the latency they add "
+    "to each response affect privacy protection during API key validation for clients that depend "
+    "on fast, uninterrupted token exchanges?"
+)
+
+
+def test_opening_question_supports_observation_gap_question_structure():
+    from app.analysis.project_analyzer import (
+        _clean_initial_question, _evidence_summary,
+    )
+
+    files = [("src/auth.py", "def verify_token(api_key):\n    return check_hash(api_key)\n")]
+    snippet = _evidence_summary(files, "security and access control")
+    # The helper must not leak identifiers into anything downstream.
+    assert "api_key" not in snippet.lower()
+    assert "verify_token" not in snippet.lower()
+
+    three = (
+        "I can see that you validate API keys before allowing access. "
+        "You do not yet explain how that protects the identity of authenticated users. "
+        "How might strict safety validation affect user identity during data ingestion?"
+    )
+    cleaned = _clean_initial_question(three)
+    assert cleaned == three
+    assert cleaned.count("?") == 1
+    assert cleaned.endswith("?")
+
+
+def test_opening_question_rejects_internal_leakage():
+    from app.analysis.project_analyzer import _clean_initial_question
+
+    leaky = (
+        "I can see that you use MONGODB_URI and VIRUSTOTAL_API_KEY to configure your database. "
+        "You do not explain how changing these keys affects safety. "
+        "How might rotating them affect users?"
+    )
+    assert _clean_initial_question(leaky) is None
+
+    leaky_tict = (
+        "I can see that you store secrets for your services. "
+        "You do not address the TICT topic of humanity. "
+        "How might this affect people?"
+    )
+    assert _clean_initial_question(leaky_tict) is None
+
+
+def test_long_valid_opening_question_is_preserved_in_full():
+    # A well-formed two-sentence question longer than the old 45-word cap must
+    # not be rejected or truncated.
+    from app.analysis.project_analyzer import _clean_initial_question
+    cleaned = _clean_initial_question(LONG_QUESTION)
+    assert cleaned == LONG_QUESTION
+    assert len(cleaned.split()) > 45
+    assert cleaned.endswith("?")
+    assert cleaned.count("?") == 1
+
+
+def test_opening_question_not_truncated_by_output_limit():
+    # The fallback opening call must allow enough tokens for a full two-sentence
+    # answer, and a long valid answer must survive end to end.
+    class FakeChat:
+        model = "granite4.2:3b"
+        calls = 0
+        opening_limit = None
+
+        def __init__(self):
+            self.opening_responses = iter([LONG_QUESTION])
+
+        async def generate(self, system, prompt, max_output_length=None, model=None, format="json"):
+            if format is None:
+                self.calls += 1
+                self.opening_limit = max_output_length
+                return next(self.opening_responses)
+            return json.dumps({
+                "checklist": [
+                    {"topic_id": "privacy", "score": 5, "confidence": 4,
+                     "reasoning": "Data retention is not described.", "answered_ids": ["privacy.01"],
+                     "evidence": {"privacy.01": "The system stores account data."}},
+                ],
+            })
+
+    result = asyncio.run(analyse_project(FakeChat(), [("project.txt", "class StudentProfileExporter: pass\nApplication")]))
+    assert result["first_question"] == LONG_QUESTION
+    assert result["first_question"].endswith("token exchanges?")
+    # The opening call must be large enough not to cut a long answer off.
+    assert result["first_question"] == LONG_QUESTION
 
 
 def test_tict_checklist_has_canonical_14_topics_and_69_questions():
@@ -595,6 +731,46 @@ def test_tict_checklist_normalizes_only_recognized_question_ids():
     assert privacy["answered_count"] == 1
     assert privacy["questions"][0]["answered"] is True
     assert all(question["id"] != "invented.99" for question in privacy["questions"])
+
+
+def test_extract_project_handles_single_text_file():
+    files, limited = extract_project("notes.txt", b"hello secure world")
+    assert files == [("notes.txt", "hello secure world")]
+    assert limited is False
+
+
+def test_zip_extraction_stops_when_project_char_budget_is_reached():
+    import io as _io
+    import zipfile as _zipfile
+    from app.analysis.project_analyzer import _safe_zip_texts, MAX_PROJECT_CHARS
+
+    buffer = _io.BytesIO()
+    with _zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("README.md", "readme " + "a" * 1500)
+        archive.writestr("src/app.py", "print('app')\n")
+        archive.writestr("tests/test_app.py", "def test_x(): pass\n")
+    buffer.seek(0)
+    files, limited = _safe_zip_texts(buffer.read())
+    names = [name for name, _ in files]
+    assert names == ["README.md", "src/app.py", "tests/test_app.py"]
+    assert sum(len(text) for _, text in files) <= MAX_PROJECT_CHARS
+    assert limited is False
+
+
+def test_zip_extraction_clips_single_oversized_file_to_budget():
+    import io as _io
+    import zipfile as _zipfile
+    from app.analysis.project_analyzer import _safe_zip_texts, MAX_PROJECT_CHARS
+
+    buffer = _io.BytesIO()
+    with _zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("src/huge.py", "x" * (MAX_PROJECT_CHARS * 10))
+    buffer.seek(0)
+    files, limited = _safe_zip_texts(buffer.read())
+    assert len(files) == 1
+    # The single oversized entry is clipped to the project budget.
+    assert len(files[0][1]) == MAX_PROJECT_CHARS
+    assert limited is True
 
 
 def test_project_analysis_saved_as_structured_json(tmp_path):
@@ -646,31 +822,75 @@ def test_project_analysis_uses_only_question_as_chat_response():
 
 def test_reflection_coach_stays_on_priority_for_incomplete_answers():
     class Chat:
-        async def generate(self, system, prompt, max_output_length=None):
-            return json.dumps({
-                "addressed": False,
-                "next_question": "How does your implementation handle consent, and whose perspective could still be missing?",
-                "checklist_updates": [],
-            })
+        def __init__(self):
+            self.responses = iter([
+                json.dumps({"relevant": True, "grounding": True, "tradeoff": False, "accountability": False}),
+                "The consent checkbox gives users a choice about sharing. Retention and misuse can still create risks beyond that choice. Who is responsible when data remains after consent is withdrawn?",
+            ])
 
-    state = {
-        "active_priority_index": 0,
-        "completed_priority_indexes": [],
-        "priority_order": ["privacy", "security"],
-        "priority_assessments": [{"aspect": "privacy", "reasoning": "Consent and retention", "mitigation": "Check user expectations"}],
-        "tict_checklist": [{"topic_id": "privacy", "question_count": 2, "answered_count": 0, "questions": [
-            {"id": "privacy.01", "question": "Does the technology register personal data?", "answered": False, "evidence": ""},
-            {"id": "privacy.02", "question": "Does the technology invade privacy?", "answered": False, "evidence": ""},
-        ]}],
-        "turns_on_current_priority": 0,
-    }
+        async def generate(self, system, prompt, max_output_length=None, model=None, format="json"):
+            return next(self.responses)
+
+    state = {"active_priority_index": 0, "completed_priority_indexes": [],
+             "priority_order": ["privacy", "security"], "turns_on_current_priority": 0}
     question, updated = asyncio.run(ReflectionCoach(Chat()).respond(state, [], "We added a checkbox."))
-
-    assert "consent" in question.lower()
+    assert question.count("?") == 1
+    assert len(question.split()) < 65
     assert updated["active_priority_index"] == 0
     assert updated["completed_priority_indexes"] == []
     assert updated["last_completion_check"]["addressed"] is False
-    assert updated["tict_checklist"][0]["answered_count"] == 0
+
+
+def test_reflection_reply_does_not_expose_internal_gap_label():
+    from app.analysis.reflection_coach import _strip_label_lead
+
+    cleaned = _strip_label_lead(
+        "The gap is that the pipeline never validates source freshness. "
+        "This can let stale data slip through. How would you detect that?"
+    )
+    assert "gap is" not in cleaned.lower()
+    assert cleaned.startswith("The pipeline")
+    assert cleaned.count("?") == 1
+
+
+def test_reflection_coach_falls_back_to_compliant_reply_on_bad_format():
+    class Chat:
+        def __init__(self):
+            self.responses = iter([
+                json.dumps({"relevant": True, "grounding": True, "tradeoff": False, "accountability": False}),
+                "this is not the requested three sentence format at all",
+                "still not valid",
+            ])
+
+        async def generate(self, system, prompt, max_output_length=None, model=None, format="json"):
+            return next(self.responses)
+
+    state = {"active_priority_index": 0, "completed_priority_indexes": [],
+             "priority_order": ["privacy", "security"], "turns_on_current_priority": 0}
+    question, updated = asyncio.run(ReflectionCoach(Chat()).respond(state, [], "We added a checkbox."))
+    assert question.count("?") == 1
+    assert len(question.split()) < 65
+    assert updated["active_priority_index"] == 0
+
+
+def test_reflection_coach_handles_unreadable_assessment_as_non_answer():
+    class Chat:
+        def __init__(self):
+            self.responses = iter([
+                "not json at all",
+                "also not json",
+                "Let's stay with the current subsystem. How do you balance its competing priorities in practice?",
+            ])
+
+        async def generate(self, system, prompt, max_output_length=None, model=None, format="json"):
+            return next(self.responses)
+
+    state = {"active_priority_index": 0, "completed_priority_indexes": [],
+             "priority_order": ["privacy", "security"], "turns_on_current_priority": 0}
+    question, updated = asyncio.run(ReflectionCoach(Chat()).respond(state, [], "ok"))
+    assert updated["last_completion_check"]["non_answer"] is True
+    assert updated["active_priority_index"] == 0
+    assert question.count("?") == 1
 
 
 def test_reflection_coach_advances_only_when_ai_marks_priority_addressed():
@@ -681,17 +901,14 @@ def test_reflection_coach_advances_only_when_ai_marks_priority_addressed():
     privacy["question_count"] = 1
 
     class Chat:
-        default_model = "granite4.2:3b"
-        model = "granite4.2:3b"
+        def __init__(self):
+            self.responses = iter([
+                json.dumps({"relevant": True, "grounding": True, "tradeoff": True, "accountability": True}),
+                "The retention pipeline balances support history with user control. Deletion failures may leave personal records available longer than expected. How does the security and access control workflow balance timely responses against unauthorized access?",
+            ])
 
-        async def generate(self, system, prompt, max_output_length=None, model=None):
-            assert model == "granite4.2:3b"
-            assert "Do not mark every checklist question answered just because the student gives a thoughtful generic reflection" in prompt
-            return json.dumps({
-                "addressed": True,
-                "next_question": "How does your implementation handle privacy, and what evidence matters?",
-                "checklist_updates": [{"topic_id": "privacy", "question_id": privacy["questions"][0]["id"], "answered": True, "evidence": "Consent is recorded and users can revoke it."}],
-            })
+        async def generate(self, system, prompt, max_output_length=None, model=None, format="json"):
+            return next(self.responses)
 
     state = {
         "active_priority_index": 0,

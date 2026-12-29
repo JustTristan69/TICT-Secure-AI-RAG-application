@@ -239,12 +239,17 @@ button:focus-visible, textarea:focus-visible, a:focus-visible {
   box-shadow: 0 5px 14px rgba(102, 51, 102, .12);
 }
 .message.assistant {
-  padding: 17px 20px;
-  border: 1px solid #ebe5eb;
-  border-left: 3px solid var(--purple);
-  border-radius: 4px 14px 14px 4px;
-  background: var(--surface);
-  box-shadow: 0 5px 18px rgba(41, 37, 57, .035);
+  padding: 15px 19px;
+  border: 1px solid #e8dce9;
+  border-left: 4px solid var(--purple);
+  border-radius: 18px;
+  color: #48334e;
+  font-family: "Segoe UI", "Aptos", Arial, sans-serif;
+  font-size: 13.5px;
+  line-height: 1.5;
+  letter-spacing: -0.005em;
+  background: linear-gradient(145deg, #ffffff 0%, #fcf9fd 100%);
+  box-shadow: 0 14px 38px rgba(61, 38, 68, .08), 0 2px 6px rgba(61, 38, 68, .03);
   white-space: pre-wrap;
 }
 
@@ -568,6 +573,162 @@ body.app-body {
 .analyse-button:hover:not(:disabled), .new-project-button:hover { transform: translateY(-1px); background: #502450; }
 .analyse-button:disabled { cursor: not-allowed; opacity: .45; box-shadow: none; }
 .analyse-button span { font-size: 18px; font-weight: 400; }
+/* Keep the analyse action reachable on short laptop screens */
+.upload-actions { position: sticky; bottom: 0; z-index: 5; padding: 12px 0; background: rgba(250, 248, 251, .94); backdrop-filter: blur(6px); border-top: 1px solid rgba(102, 51, 102, .08); }
+@media (max-height: 860px) {
+  .landing-content { margin: 0 auto; }
+  .landing-kicker { margin-bottom: 12px; }
+  .landing-content h1 { font-size: clamp(30px, 4.6vw, 44px); }
+  .landing-intro { margin: 14px auto 20px; }
+  .landing-content { padding: 26px 0 22px; }
+}
+@media (max-height: 720px) {
+  .landing-content { padding: 14px 0 10px; }
+  .landing-content h1 { font-size: clamp(26px, 4vw, 36px); }
+  .landing-intro { margin: 10px auto 14px; font-size: 12px; }
+  .repo-section { padding: 12px; }
+  .repo-provider-select { padding: 12px; }
+  .repo-provider-button { min-height: 54px; }
+  .repo-provider-button small { bottom: 8px; }
+  #repo-url, .repo-input-row > input { min-height: 36px; padding: 8px 12px; }
+}
+
+/* Source mode toggle (upload files vs connect repository) */
+.source-mode-toggle {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.mode-button {
+  flex: 1;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 12px;
+  border: 1px solid #cdb9cd;
+  border-radius: 8px;
+  color: #524752;
+  background: #fff;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mode-button.active {
+  border-color: var(--purple-dark);
+  background: var(--purple);
+  color: #fff;
+}
+.mode-button:hover:not(.active) { border-color: var(--purple-dark); background: #f8f2f8; }
+.mode-button:focus-visible { outline: 3px solid rgba(102, 51, 102, .35); outline-offset: 3px; }
+
+/* Repository connection form */
+.repo-section {
+  margin-top: 12px;
+  padding: 20px;
+  border: 1px solid #e9e1eb;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .9);
+  box-shadow: 0 12px 34px rgba(69, 42, 74, .055);
+  text-align: left;
+}
+#repo-url {
+  width: 100%;
+  min-height: 42px;
+  padding: 11px 14px;
+  border: 1px solid #cdb9cd;
+  border-radius: 10px;
+  font-size: 13px;
+  font-family: inherit;
+  margin-bottom: 10px;
+  background: #fff;
+}
+#repo-url:focus { outline: 3px solid rgba(102, 51, 102, .35); outline-offset: 2px; border-color: var(--purple-dark); }
+.repo-input-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.repo-input-row > input {
+  flex: 1;
+  min-height: 42px;
+  padding: 11px 14px;
+  border: 1px solid #cdb9cd;
+  border-radius: 10px;
+  font-size: 13px;
+  font-family: inherit;
+  background: #fff;
+}
+.repo-input-row > input:focus { outline: 3px solid rgba(102, 51, 102, .35); outline-offset: 2px; border-color: var(--purple-dark); }
+.repo-hint {
+  margin: 0;
+  color: #a09aa4;
+  font-size: 9px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+/* Repository host provider buttons */
+.repo-provider-select {
+  margin-top: 14px;
+  padding: 18px;
+  border: 1px solid #e9e1eb;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .9);
+  box-shadow: 0 12px 34px rgba(69, 42, 74, .055);
+}
+.repo-provider-label {
+  margin: 0 0 10px;
+  color: #746a74;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.repo-provider-buttons {
+  display: flex;
+  gap: 12px;
+}
+.repo-provider-button {
+  position: relative;
+  flex: 1;
+  min-height: 72px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 11px;
+  padding: 12px 16px;
+  border: 1px solid #cdb9cd;
+  border-radius: 10px;
+  color: #524752;
+  background: #fff;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.repo-provider-button.github { border-color: #ded8e1; color: #24292e; }
+.repo-provider-button.gitlab { border-color: #ded8e1; color: #332633; }
+.repo-provider-button.github:hover { border-color: #24292e; background: #faf9fb; }
+.repo-provider-button.gitlab:hover { border-color: #e24329; background: #fff9f6; }
+.repo-provider-button.active.github { background: #f5f4f6; border-color: #24292e; box-shadow: 0 0 0 2px rgba(36, 41, 46, .09); }
+.repo-provider-button.active.gitlab { background: #fff7f2; border-color: #e24329; box-shadow: 0 0 0 2px rgba(226, 67, 41, .1); }
+.repo-provider-button span { font-size: 13px; font-weight: 750; }
+.repo-provider-button small { position: absolute; left: 47px; bottom: 12px; color: #89818c; font-size: 10px; font-weight: 500; }
+.repo-provider-button:focus-visible { outline: 3px solid rgba(102, 51, 102, .35); outline-offset: 2px; }
+.provider-icon {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 auto;
+}
+.repo-provider-button.gitlab .provider-icon { color: #e24329; }
+.repo-provider-button.github.active .provider-icon { color: #24292e; }
+.repo-provider-button:focus-visible { outline-offset: 3px; }
+.repo-hint { text-transform: none; letter-spacing: 0; font-size: 11px; line-height: 1.55; }
+.repo-input-row input { min-width: 0; }
+
 .analysis-wait { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 20px; padding: 14px; border: 1px solid #e9dbea; border-radius: 12px; background: rgba(255,255,255,.8); text-align: left; }
 .analysis-wait > span:last-child { display: grid; gap: 4px; }
 .analysis-wait strong { color: #4c3551; font-size: 11px; }
@@ -602,6 +763,8 @@ body.app-body {
   .landing-content h1 { font-size: clamp(34px, 9vw, 46px); }
   .landing-intro { margin: 16px auto 25px; font-size: 12px; }
   .drop-zone { min-height: 205px; padding: 18px; }
+  .repo-provider-buttons, .repo-input-row { flex-direction: column; }
+  .repo-provider-button { min-height: 66px; }
   .upload-actions { align-items: stretch; flex-direction: column; gap: 12px; }
   .analyse-button { width: 100%; }
   .chat-screen { grid-template-rows: 76px minmax(0, 1fr) auto; }
@@ -629,7 +792,13 @@ body.app-body {
 }
 .chat-screen .message { max-width: min(760px, 100%); margin-right: auto; margin-left: 0; }
 .chat-screen .message.user { margin-right: 0; margin-left: auto; }
-.chat-screen .message.assistant { padding: 17px 22px; }
+.chat-screen .message.assistant {
+  padding: 16px 21px;
+  border-radius: 18px;
+  color: #48334e;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
 .chat-screen .composer-area { width: 100%; padding-right: clamp(18px, 5vw, 64px); padding-left: clamp(18px, 5vw, 64px); }
 .chat-screen .composer {
   display: flex;

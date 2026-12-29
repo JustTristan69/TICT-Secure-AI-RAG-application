@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#663366">
   <title>TICT Secure AI Knowledge Assistant | Fontys ICT</title>
-  <link rel="stylesheet" href="/static/css/style.css?v=agent-review-6">
+  <link rel="stylesheet" href="/static/css/style.css?v=agent-review-8">
   <link rel="icon" href="/static/images/tict-logo-wo-text.png" type="image/png">
 </head>
 <body class="app-body">
@@ -25,12 +25,40 @@
       <h1 id="landing-title">Every project has an impact.<br><span>Start with what matters.</span></h1>
       <p class="landing-intro">Share your project or document. Your AI reflection partner will identify the most important concern and help you think it through with thoughtful questions.</p>
 
+      <div id="source-mode-toggle" class="source-mode-toggle" role="radiogroup" aria-label="Choose how to share your project">
+        <button id="mode-upload" class="mode-button active" type="button" role="radio" aria-checked="true">Upload files</button>
+        <button id="mode-repo" class="mode-button" type="button" role="radio" aria-checked="false">Connect repository</button>
+      </div>
+
+      <div id="repo-provider-select" class="repo-provider-select" hidden>
+        <p class="repo-provider-label">Choose a repository host:</p>
+        <div class="repo-provider-buttons">
+          <button id="provider-github" class="repo-provider-button github" type="button" role="radio" aria-checked="false" aria-label="Choose GitHub">
+            <svg class="provider-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.1c-3.1.67-3.76-1.32-3.76-1.32-.51-1.29-1.24-1.63-1.24-1.63-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15.99 1.7 2.59 1.21 3.22.93.1-.72.39-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.95 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.1-1.45 3.04-1.15 3.04-1.15.61 1.53.23 2.67.12 2.95.71.78 1.14 1.78 1.14 3 0 4.29-2.61 5.24-5.1 5.51.4.35.75 1.02.75 2.06v3.05c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>
+            <span>GitHub</span><small>github.com</small>
+          </button>
+          <button id="provider-gitlab" class="repo-provider-button gitlab" type="button" role="radio" aria-checked="false" aria-label="Choose GitLab">
+            <svg class="provider-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#e24329" d="m12 22.2 4.42-13.6H7.58L12 22.2Z"/><path fill="#fc6d26" d="M12 22.2 2.1 15l1.7-5.25c.17-.52.9-.52 1.07 0L7.58 18.1 12 22.2Z"/><path fill="#fc6d26" d="m12 22.2 9.9-7.2-1.7-5.25a.56.56 0 0 0-1.07 0l-2.7 8.35L12 22.2Z"/><path fill="#fca326" d="M2.1 15h7.1L5 18.1 2.1 15Zm12.7 0h7.1L19 18.1 14.8 15Z"/></svg>
+            <span>GitLab</span><small>gitlab.com</small>
+          </button>
+        </div>
+      </div>
+
       <div id="drop-zone" class="drop-zone" role="region" aria-label="Upload project documents">
         <input id="project-file" type="file" multiple accept=".zip,.pdf,.docx,.txt,.md,.rst,.csv,.py,.js,.jsx,.ts,.tsx,.json,.yaml,.yml,.toml,.html,.css,.sql,.java,.go,.rs,.cs,.php,.rb,.sh,.ps1">
         <div class="upload-art" aria-hidden="true"><span>↑</span></div>
         <h2>Drop your project files here</h2>
         <p>or <label id="browse-button" for="project-file">browse files</label> from your computer</p>
         <span class="file-types">ZIP · PDF · DOCX · TXT · code files</span>
+      </div>
+
+      <div id="repo-section" class="repo-section" hidden>
+        <input id="repo-url" type="url" placeholder="https://github.com/owner/repo or https://gitlab.com/owner/repo" aria-label="Repository URL">
+        <div class="repo-input-row">
+          <input id="repo-branch" type="text" placeholder="main" aria-label="Branch name" maxlength="100">
+          <input id="repo-token" type="password" placeholder="Access token (optional, private repos)" aria-label="Repository access token">
+        </div>
+        <p class="repo-hint">Public repositories on GitHub, GitLab or git.fhict.nl. Add a personal access token for private repos.</p>
       </div>
 
       <div id="selected-files" class="selected-files" aria-live="polite" hidden></div>
@@ -78,6 +106,6 @@
     </div>
   </main>
   <div id="health-panel" class="health-panel" hidden></div>
-  <script src="/static/js/app.js?v=agent-review-6"></script>
+  <script src="/static/js/app.js?v=agent-review-8"></script>
 </body>
 </html>

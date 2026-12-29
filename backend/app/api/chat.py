@@ -128,7 +128,12 @@ def configure(repository: MongoRepository, rag: RagService,
                     )
                 yield f"data: {json.dumps({'done': True, 'sources': sources}, ensure_ascii=False)}\n\n"
             except Exception as exc:
-                logger.error("Assistant generation failed (%s)", type(exc).__name__)
+                logger.error(
+                    "Assistant generation failed (%s): %s",
+                    type(exc).__name__,
+                    exc,
+                    exc_info=True,
+                )
                 response_text = "".join(full_response)
                 message_type = "generation_error" if not response_text else "partial_response_error"
                 if not response_text:
