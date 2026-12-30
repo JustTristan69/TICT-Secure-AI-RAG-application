@@ -10,7 +10,16 @@ from pathlib import Path
 from app.config import PROJECT_ROOT, settings
 from app.ingestion.chunker import CHUNKING_VERSION, chunk_document
 from app.ingestion.cli import _extract_archive
-from app.ingestion.ingestion_service import IngestionService, stable_chunk_id
+from app.ingestion.ingestion_service import (
+    DEFAULT_ACCESS_SCOPE,
+    DEFAULT_SENSITIVITY,
+    DEFAULT_TENANT_ID,
+    IngestionService,
+    build_source_manifest_entry,
+    canonical_json,
+    sha256_text,
+    stable_chunk_id,
+)
 from app.vectorstore.knowledge_store import KnowledgeStore
 from app.vectorstore.manual_vector import (
     MANUAL_MODEL_TAG,
@@ -158,6 +167,7 @@ def build_vector_db(
             raise FileNotFoundError(f"Knowledge source directory not found: {knowledge_root}")
 
     collection = f"tict_knowledge_{version_label}"
+    run_id = str(uuid.uuid4())
     vector_path = PROJECT_ROOT / "data" / "vector_db"
     if archive is not None:
         if knowledge_root.exists():
@@ -180,6 +190,7 @@ def build_vector_db(
         )
 
         prepared = []
+        manifest_sources = []
         seen: set[tuple[str, str]] = set()
         for document in documents:
             identity = (document["source_collection"], document["entity_id"])
@@ -187,6 +198,15 @@ def build_vector_db(
                 service.report["duplicates_detected"] += 1
                 continue
             seen.add(identity)
+            source_hash = sha256_text(canonical_json({
+                "source_id": document.get("source_id"),
+                "source_collection": document.get("source_collection"),
+                "source_file": document.get("source_file"),
+                "title": document.get("title"),
+                "content": document.get("content"),
+                "heading_path": document.get("heading_path"),
+            }))
+            document["source_hash"] = source_hash
             chunks = chunk_document(
                 document["content"], settings.chunk_size, settings.chunk_overlap,
                 document["heading_path"],
@@ -196,12 +216,22 @@ def build_vector_db(
                 continue
             service.report["records_processed"] += 1
             service.report["chunks_created"] += len(chunks)
+            source_point_ids: list[str] = []
             for index, chunk in enumerate(chunks):
                 heading_path = chunk.heading_path or document["heading_path"]
                 embedding_text = service._embedding_text(document, chunk.content, heading_path)
                 content_checksum = hashlib.sha256(chunk.content.encode("utf-8")).hexdigest()
                 embedding_checksum = hashlib.sha256(embedding_text.encode("utf-8")).hexdigest()
+                source_point_ids.append(
+                    stable_chunk_id(
+                        KNOWLEDGE_SCOPE, document["source_file"], document["entity_id"],
+                        index, content_checksum, embedding_checksum,
+                    )
+                )
                 prepared.append((document, index, chunk.content, heading_path, embedding_text, content_checksum, embedding_checksum))
+            manifest_sources.append(
+                build_source_manifest_entry(document, len(chunks), source_point_ids)
+            )
 
         idf = calculate_idf(item[4] for item in prepared)
         dataset_version = service._dataset_version(*(groups[name] for name in groups))
@@ -211,16 +241,27 @@ def build_vector_db(
         model_directory = vector_path / "manual_models"
         model_directory.mkdir(parents=True, exist_ok=True)
         model_path = model_directory / f"{collection}.json"
+        model_body = {
+            "model": MANUAL_MODEL_TAG,
+            "dimension": MANUAL_VECTOR_DIMENSION,
+            "dataset_version": dataset_version,
+            "document_count": len(prepared),
+            "idf": idf,
+            "training_texts": [item[4] for item in prepared],
+            "training_vectors": model_training_vectors,
+        }
+        model_hash = hashlib.sha256(
+            json.dumps(
+                {
+                    key: model_body.get(key)
+                    for key in ("model", "dimension", "dataset_version", "idf")
+                },
+                sort_keys=True, separators=(",", ":"), default=str,
+            ).encode("utf-8")
+        ).hexdigest()
+        model_body["model_hash"] = model_hash
         model_path.write_text(
-            json.dumps({
-                "model": MANUAL_MODEL_TAG,
-                "dimension": MANUAL_VECTOR_DIMENSION,
-                "dataset_version": dataset_version,
-                "document_count": len(prepared),
-                "idf": idf,
-                "training_texts": [item[4] for item in prepared],
-                "training_vectors": model_training_vectors,
-            }, separators=(",", ":")),
+            json.dumps(model_body, separators=(",", ":")),
             encoding="utf-8",
         )
 
@@ -244,6 +285,10 @@ def build_vector_db(
                 "schema_version": VECTOR_SCHEMA_VERSION,
                 "chunking_version": CHUNKING_VERSION,
                 "dataset_version": dataset_version,
+                "source_hash": document.get("source_hash"),
+                "tenant_id": DEFAULT_TENANT_ID,
+                "access_scope": DEFAULT_ACCESS_SCOPE,
+                "sensitivity": DEFAULT_SENSITIVITY,
                 "scope": KNOWLEDGE_SCOPE,
                 "project_id": GLOBAL_PROJECT_ID,
                 "enabled": True,
@@ -270,7 +315,11 @@ def build_vector_db(
             "excluded_source_records": excluded_source_records,
             "stale_points_removed": stale_points_removed,
             "point_count": store.count(),
+            "run_id": run_id,
         })
+        manifest = service.write_manifest(manifest_sources, run_id)
+        service.report["manifest"] = manifest
+        service.report["run_hash"] = manifest["run_hash"]
         return service.report
     finally:
         store.close()

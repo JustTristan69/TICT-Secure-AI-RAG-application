@@ -1,5 +1,6 @@
 import hashlib
 import json
+import logging
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -11,6 +12,86 @@ from app.ingestion.chunker import CHUNKING_VERSION, chunk_document
 from app.ingestion.html_parser import clean_html
 from app.vectorstore.knowledge_store import KnowledgeStore
 from app.vectorstore.schema import GLOBAL_PROJECT_ID, KNOWLEDGE_SCOPE, VECTOR_SCHEMA_VERSION
+
+logger = logging.getLogger("tict.ingestion")
+
+DEFAULT_TENANT_ID = "global"
+DEFAULT_ACCESS_SCOPE = KNOWLEDGE_SCOPE
+DEFAULT_SENSITIVITY = "internal"
+MANIFEST_FILENAME = "ingestion_manifest.json"
+MANIFEST_HISTORY_FILENAME = "ingestion_manifest_history.jsonl"
+
+
+def sha256_text(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def canonical_json(value) -> str:
+    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=str)
+
+
+def build_source_manifest_entry(document: dict, chunk_count: int, point_ids: list[str]) -> dict:
+    return {
+        "source_id": str(document.get("source_id") or document.get("entity_id") or ""),
+        "entity_id": str(document.get("entity_id") or ""),
+        "source_collection": str(document.get("source_collection") or ""),
+        "source_file": str(document.get("source_file") or ""),
+        "source_hash": str(document.get("source_hash") or ""),
+        "chunk_count": int(chunk_count),
+        "point_ids": list(point_ids),
+    }
+
+
+def compute_manifest_hash(manifest: dict) -> str:
+    body = {
+        "dataset_version": manifest.get("dataset_version"),
+        "embedding_version": manifest.get("embedding_version"),
+        "collection": manifest.get("collection"),
+        "sources": [
+            {
+                "source_id": entry.get("source_id"),
+                "source_collection": entry.get("source_collection"),
+                "source_hash": entry.get("source_hash"),
+                "chunk_count": entry.get("chunk_count"),
+            }
+            for entry in sorted(
+                manifest.get("sources", []),
+                key=lambda item: (str(item.get("source_collection")), str(item.get("source_id"))),
+            )
+        ],
+    }
+    return sha256_text(canonical_json(body))
+
+
+def compare_manifests(previous: dict | None, current: dict) -> dict:
+    if not isinstance(previous, dict):
+        return {
+            "previous_run_hash": None,
+            "mutation_detected": False,
+            "added_sources": [],
+            "removed_sources": [],
+            "changed_sources": [],
+        }
+
+    def index(manifest: dict) -> dict[str, str]:
+        return {
+            f"{entry.get('source_collection')}:{entry.get('source_id')}": str(entry.get("source_hash") or "")
+            for entry in manifest.get("sources", [])
+            if isinstance(entry, dict)
+        }
+
+    old = index(previous)
+    new = index(current)
+    added = sorted(set(new) - set(old))
+    removed = sorted(set(old) - set(new))
+    changed = sorted(key for key in set(old) & set(new) if old[key] != new[key])
+    return {
+        "previous_run_hash": previous.get("run_hash"),
+        "mutation_detected": bool(added or removed or changed),
+        "added_sources": added,
+        "removed_sources": removed,
+        "changed_sources": changed,
+    }
 
 
 def stable_uuid(value: str) -> str:
@@ -58,11 +139,18 @@ class IngestionService:
     }
 
     def __init__(self, embedding: EmbeddingClient | None, store: KnowledgeStore, root: Path,
-                 mongo_database=None):
+                 mongo_database=None, tenant_id: str = DEFAULT_TENANT_ID,
+                 access_scope: str = DEFAULT_ACCESS_SCOPE,
+                 sensitivity: str = DEFAULT_SENSITIVITY,
+                 manifest_dir: Path | None = None):
         self.embedding = embedding
         self.store = store
         self.root = root
         self.mongo_database = mongo_database
+        self.tenant_id = str(tenant_id or DEFAULT_TENANT_ID)
+        self.access_scope = str(access_scope or DEFAULT_ACCESS_SCOPE)
+        self.sensitivity = str(sensitivity or DEFAULT_SENSITIVITY)
+        self.manifest_dir = Path(manifest_dir) if manifest_dir is not None else Path(self.root)
         self.report = {
             "files_discovered": 0,
             "records_processed": 0,
@@ -77,6 +165,11 @@ class IngestionService:
             "embedding_version": None,
             "schema_version": VECTOR_SCHEMA_VERSION,
             "chunking_version": CHUNKING_VERSION,
+            "run_id": None,
+            "run_hash": None,
+            "source_hashes": {},
+            "manifest": None,
+            "manifest_changes": None,
         }
 
     def load_json(self, name: str) -> list[dict]:
@@ -171,6 +264,7 @@ class IngestionService:
 
         expected_point_ids: set[str] = set()
         pending: list[tuple[str, int, str, str, dict]] = []
+        manifest_sources: list[dict] = []
         for document in documents:
             entity_id = document["entity_id"]
             identity = (document["source_collection"], entity_id)
@@ -178,6 +272,15 @@ class IngestionService:
                 self.report["duplicates_detected"] += 1
                 continue
             seen_entity_ids.add(identity)
+            source_hash = sha256_text(canonical_json({
+                "source_id": document.get("source_id"),
+                "source_collection": document.get("source_collection"),
+                "source_file": document.get("source_file"),
+                "title": document.get("title"),
+                "content": document.get("content"),
+                "heading_path": document.get("heading_path"),
+            }))
+            document["source_hash"] = source_hash
             chunks = chunk_document(
                 document["content"],
                 settings.chunk_size,
@@ -189,6 +292,7 @@ class IngestionService:
                 continue
             self.report["records_processed"] += 1
             self.report["chunks_created"] += len(chunks)
+            source_point_ids: list[str] = []
             for index, chunk in enumerate(chunks):
                 checksum = hashlib.sha256(chunk.content.encode("utf-8")).hexdigest()
                 heading_path = chunk.heading_path or document["heading_path"]
@@ -205,6 +309,7 @@ class IngestionService:
                     embedding_checksum,
                 )
                 expected_point_ids.add(point_id)
+                source_point_ids.append(point_id)
                 payload = {
                     **document,
                     "chunk_id": point_id,
@@ -219,12 +324,20 @@ class IngestionService:
                     "schema_version": VECTOR_SCHEMA_VERSION,
                     "chunking_version": CHUNKING_VERSION,
                     "dataset_version": self.report["dataset_version"],
+                    "source_hash": source_hash,
+                    "tenant_id": self.tenant_id,
+                    "access_scope": self.access_scope,
+                    "sensitivity": self.sensitivity,
                     "scope": KNOWLEDGE_SCOPE,
                     "project_id": GLOBAL_PROJECT_ID,
                     "enabled": True,
                     "ingested_at": datetime.now(timezone.utc).isoformat(),
                 }
                 pending.append((entity_id, index, embedding_text, point_id, payload))
+            manifest_sources.append(
+                build_source_manifest_entry(document, len(chunks), source_point_ids)
+            )
+            self.report["source_hashes"][str(document.get("source_id") or entity_id)] = source_hash
 
         batch_size = settings.embedding_batch_size
         if batch_size <= 0:
@@ -292,7 +405,113 @@ class IngestionService:
         if documents and not self.report["failed_documents"]:
             stale_removed = self.store.remove_stale_global_points(expected_point_ids)
         self.report["stale_points_removed"] = stale_removed
+        self.report["run_id"] = str(uuid.uuid4())
+        manifest = self.write_manifest(manifest_sources, self.report["run_id"])
+        self.report["manifest"] = manifest
         return self.report
+
+    def write_manifest(self, manifest_sources: list[dict], run_id: str) -> dict:
+        """Persist a per-run manifest with a SHA-256 per source document and a run hash.
+
+        The manifest enables mutation detection (compare with the previous run) and rollback
+        (the previous manifest names every source hash and point id that was live).
+        """
+        manifest_path = self.manifest_dir / MANIFEST_FILENAME
+        previous = None
+        try:
+            if manifest_path.exists():
+                previous = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            logger.warning("Could not read previous ingestion manifest; starting fresh")
+            previous = None
+
+        manifest = {
+            "run_id": run_id,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "dataset_version": self.report.get("dataset_version"),
+            "embedding_version": self.report.get("embedding_version"),
+            "collection": getattr(self.store, "collection", None),
+            "tenant_id": self.tenant_id,
+            "access_scope": self.access_scope,
+            "sensitivity": self.sensitivity,
+            "point_count": self.report.get("embeddings_generated", 0),
+            "stale_points_removed": self.report.get("stale_points_removed", 0),
+            "failed_documents": len(self.report.get("failed_documents", [])),
+            "sources": sorted(
+                manifest_sources,
+                key=lambda item: (str(item.get("source_collection")), str(item.get("source_id"))),
+            ),
+        }
+        changes = compare_manifests(previous, manifest)
+        manifest["previous_run_hash"] = changes["previous_run_hash"]
+        manifest["run_hash"] = compute_manifest_hash(manifest)
+        self.report["run_hash"] = manifest["run_hash"]
+        self.report["manifest_changes"] = changes
+
+        try:
+            self.manifest_dir.mkdir(parents=True, exist_ok=True)
+            temporary_path = manifest_path.with_suffix(".json.tmp")
+            temporary_path.write_text(
+                json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
+            temporary_path.replace(manifest_path)
+            history_path = self.manifest_dir / MANIFEST_HISTORY_FILENAME
+            with history_path.open("a", encoding="utf-8") as history:
+                history.write(
+                    json.dumps({
+                        "run_id": run_id,
+                        "created_at": manifest["created_at"],
+                        "run_hash": manifest["run_hash"],
+                        "previous_run_hash": changes["previous_run_hash"],
+                        "dataset_version": manifest["dataset_version"],
+                        "sources": len(manifest["sources"]),
+                        "mutation_detected": changes["mutation_detected"],
+                    }, ensure_ascii=False) + "\n"
+                )
+        except OSError:
+            logger.warning("Could not persist ingestion manifest to %s", self.manifest_dir)
+
+        if changes["mutation_detected"]:
+            logger.warning(
+                "Ingestion mutation detected (run %s): %d added, %d removed, %d changed sources",
+                run_id,
+                len(changes["added_sources"]),
+                len(changes["removed_sources"]),
+                len(changes["changed_sources"]),
+            )
+        logger.info(
+            "Ingestion manifest written: run_id=%s run_hash=%s sources=%d",
+            run_id, manifest["run_hash"], len(manifest["sources"]),
+        )
+        return {
+            "run_id": run_id,
+            "run_hash": manifest["run_hash"],
+            "previous_run_hash": changes["previous_run_hash"],
+            "path": str(manifest_path),
+            "source_count": len(manifest["sources"]),
+            "mutation_detected": changes["mutation_detected"],
+            "added_sources": changes["added_sources"],
+            "removed_sources": changes["removed_sources"],
+            "changed_sources": changes["changed_sources"],
+        }
+
+    @classmethod
+    def load_manifest(cls, root: Path) -> dict | None:
+        """Load the last written manifest; used to verify or roll back a run."""
+        path = Path(root) / MANIFEST_FILENAME
+        if not path.exists():
+            return None
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+
+    @staticmethod
+    def verify_manifest(manifest: dict) -> bool:
+        """Recompute the run hash and report whether the manifest is intact."""
+        if not isinstance(manifest, dict) or not manifest.get("run_hash"):
+            return False
+        return compute_manifest_hash(manifest) == manifest.get("run_hash")
 
     @staticmethod
     def _embedding_text(document: dict, content: str, heading_path: list[str]) -> str:
@@ -432,6 +651,12 @@ class IngestionService:
                         else payload.get("question_id")
                     ),
                     "dataset_version": payload.get("dataset_version") or self._zip_version(),
+                    "source_hash": payload.get("source_hash") or sha256_text(
+                        canonical_json(record)
+                    ),
+                    "tenant_id": payload.get("tenant_id") or self.tenant_id,
+                    "access_scope": payload.get("access_scope") or self.access_scope,
+                    "sensitivity": payload.get("sensitivity") or self.sensitivity,
                     "scope": KNOWLEDGE_SCOPE,
                     "project_id": GLOBAL_PROJECT_ID,
                     "schema_version": payload.get("schema_version", VECTOR_SCHEMA_VERSION),

@@ -1022,9 +1022,18 @@ body.app-body {
 .agent-progress.finished .agent-progress-foot { color: #568168; background: #f7fbf8; }
 .agent-progress.finished .agent-pulse { animation: none; background: #38a169; box-shadow: none; }
 .agent-progress.failed { border-color: #f0d2d4; }
+.agent-progress.failed .agent-orbit { animation: none; border-color: #d45662; }
+.agent-progress.failed .agent-orbit i { display: none; }
+.agent-progress.failed .agent-orbit::after { content: "✕"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 10px; font-weight: bold; color: #d45662; }
+.agent-progress.failed .agent-summary strong { color: #a4424d; }
 .agent-progress.failed .agent-live { border-color: #f0d2d4; color: #a4424d; background: #fff7f7; }
 .agent-progress.failed .agent-live i { background: #d45662; animation: none; }
-.agent-progress.failed .agent-progress-foot { color: #a4424d; }
+.agent-progress.failed .agent-progress-foot { color: #a4424d; background: #fff8f8; }
+.agent-progress.failed .agent-pulse { animation: none; background: #d45662; box-shadow: none; }
+.agent-steps li.failed .agent-step-icon { border-color: #f0cfd2; color: #fff; background: #c94a58; box-shadow: 0 0 0 4px #fbecee; font-size: 11px; }
+.agent-steps li.failed .agent-step-copy strong, .agent-steps li.failed .agent-step-state { color: #a4424d; }
+.agent-steps li.skipped .agent-step-icon { border-color: #eee6ef; color: #bcb3bf; background: #faf7fb; }
+.agent-steps li.skipped .agent-step-copy strong, .agent-steps li.skipped .agent-step-state { color: #b4abb7; }
 .agent-retry-button { display: block; margin-top: 13px; padding: 9px 13px; border: 1px solid #ded0e0; border-radius: 9px; color: #603666; background: #fff; cursor: pointer; font-size: 11px; font-weight: 700; }
 .agent-retry-button:hover { border-color: #754779; background: #f8f2f9; }
 @media (max-width: 680px) {

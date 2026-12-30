@@ -151,8 +151,42 @@ function setAgentProgress(stage, message) {
 
 function finishAgentProgress(message, isError = false) {
   if (!activeAgentProgress) return;
-  activeAgentProgress.classList.add(isError ? "failed" : "finished");
-  activeAgentProgress.querySelector(".agent-current").textContent = message;
+  const card = activeAgentProgress;
+  card.classList.add(isError ? "failed" : "finished");
+  if (!isError) {
+    card.querySelector(".agent-current").textContent = message;
+    return;
+  }
+  card.querySelector(".agent-summary strong").textContent = "Project review failed";
+  card.querySelector(".agent-current").textContent = message;
+  const steps = [...card.querySelectorAll(".agent-steps li")];
+  // Freeze the step list: keep completed steps green, mark the step that was running as
+  // failed (X) and show the remaining steps as skipped so it is obvious the run stopped.
+  let failureMarked = false;
+  steps.forEach((item) => {
+    const previous = item.classList.contains("complete")
+      ? "complete"
+      : item.classList.contains("active")
+        ? "active"
+        : "pending";
+    item.classList.remove("complete", "active", "pending", "failed", "skipped");
+    const icon = item.querySelector(".agent-step-icon");
+    const state = item.querySelector(".agent-step-state");
+    if (previous === "complete" && !failureMarked) {
+      item.classList.add("complete");
+      icon.textContent = "✓";
+      state.textContent = "Done";
+    } else if (!failureMarked) {
+      item.classList.add("failed");
+      icon.textContent = "✕";
+      state.textContent = "Failed";
+      failureMarked = true;
+    } else {
+      item.classList.add("skipped");
+      icon.textContent = "·";
+      state.textContent = "Skipped";
+    }
+  });
 }
 
 function addInitialQuestion(content) {

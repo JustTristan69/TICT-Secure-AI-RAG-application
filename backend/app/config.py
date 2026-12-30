@@ -1,7 +1,11 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+DEFAULT_CORS_ORIGINS = "http://127.0.0.1:8000,http://localhost:8000"
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=PROJECT_ROOT / ".env", extra="ignore")
@@ -34,6 +38,27 @@ class Settings(BaseSettings):
     embedding_timeout: int = 600
     rate_limit_per_minute: int = 30
 
+    # Request boundary protection (LLM06 Unbounded Consumption).
+    max_request_body_bytes: int = 1 * 1024 * 1024
+    max_project_upload_bytes: int = 30 * 1024 * 1024
+    rate_limit_window_seconds: int = 60
+    rate_limit_analysis_per_minute: int = 10
+    # OWASP-recommended conservative defaults; override for clustered/public deployments.
+    cors_allow_origins: str = DEFAULT_CORS_ORIGINS
+    cors_allow_methods: str = "GET,POST,DELETE"
+    cors_allow_headers: str = "Content-Type"
+    cors_allow_credentials: bool = False
+    trust_proxy_headers: bool = False
+    llm_request_timeout_seconds: float = 60.0
+    llm_connect_timeout_seconds: float = 10.0
+    analysis_timeout_seconds: int = 300
+    # Archive ingestion limits (LLM05 Data and Model Poisoning).
+    max_zip_bytes: int = 200 * 1024 * 1024
+    max_zip_entries: int = 500
+    max_zip_uncompressed_bytes: int = 1024 * 1024 * 1024
+    max_zip_ratio: float = 100.0
+    max_zip_single_member_bytes: int = 64 * 1024 * 1024
+
     def model_post_init(self, __context) -> None:
         if self.embedding_mode not in {"ollama", "manual"}:
             raise ValueError("EMBEDDING_MODE must be either 'ollama' or 'manual'")
@@ -41,6 +66,25 @@ class Settings(BaseSettings):
             value = getattr(self, name)
             if isinstance(value, str) and not Path(value).is_absolute():
                 setattr(self, name, str(PROJECT_ROOT / value))
+
+    @field_validator("max_request_body_bytes", "max_zip_bytes", "max_zip_uncompressed_bytes", "max_zip_entries", "max_zip_ratio")
+    @classmethod
+    def _must_be_positive(cls, value, info):
+        if value <= 0:
+            raise ValueError(f"{info.field_name} must be positive")
+        return value
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_allow_origins.split(",") if origin.strip()]
+
+    @property
+    def cors_methods(self) -> list[str]:
+        return [method.strip().upper() for method in self.cors_allow_methods.split(",") if method.strip()]
+
+    @property
+    def cors_headers(self) -> list[str]:
+        return [header.strip() for header in self.cors_allow_headers.split(",") if header.strip()]
 
     @property
     def embedding_version(self) -> str | None:

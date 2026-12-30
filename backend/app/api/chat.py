@@ -52,17 +52,6 @@ def configure(repository: MongoRepository, rag: RagService,
             title = body.message.strip()[:60]
             repository.update_title(body.conversation_id, title)
         reflection_state = conversation.get("reflection_state")
-        if not reflection_state and conversation.get("awaiting_user_reflection"):
-            from app.analysis.analysis_store import DEFAULT_ANALYSIS_DIR
-            candidates = sorted(DEFAULT_ANALYSIS_DIR.glob(f"*_{body.conversation_id}.json"))
-            if candidates:
-                try:
-                    saved_analysis = json.loads(candidates[-1].read_text(encoding="utf-8"))
-                    reflection_state = saved_analysis.get("reflection_state")
-                    if reflection_state:
-                        repository.update_reflection_state(body.conversation_id, reflection_state)
-                except (OSError, ValueError):
-                    reflection_state = None
         if reflection_state and reflection_coach is None:
             raise HTTPException(503, "Project reflection is temporarily unavailable")
         repository.update_conversation_state(body.conversation_id, "reflecting")
@@ -105,23 +94,10 @@ def configure(repository: MongoRepository, rag: RagService,
                     repository.update_reflection_state(
                         body.conversation_id, updated_reflection_state
                     )
-                    from app.analysis.analysis_store import save_analysis
-                    try:
-                        save_analysis(
-                            {
-                                "assessments": updated_reflection_state.get("priority_assessments", []),
-                                "first_question": "",
-                                "reflection_state": updated_reflection_state,
-                                "tict_checklist": updated_reflection_state.get("tict_checklist", []),
-                                "priority_order": updated_reflection_state.get("priority_order", []),
-                                "priority_reasoning": updated_reflection_state.get("priority_reasoning", ""),
-                            },
-                            conversation_id=body.conversation_id,
-                            filenames=[],
-                            limited=False,
-                        )
-                    except OSError:
-                        logger.warning("Could not persist reflection progress for conversation %s", body.conversation_id)
+                    # Reflection progress lives in the conversation record (Mongo); no need to
+                    # write a full snapshot file per turn. Only the file-based fallback read at
+                    # the top of this handler relies on a saved snapshot, and it is only needed
+                    # when Mongo has no reflection_state yet.
                 else:
                     repository.update_conversation_state(
                         body.conversation_id, "awaiting_user_reflection", sources

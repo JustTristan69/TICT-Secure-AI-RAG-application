@@ -662,6 +662,67 @@ def test_long_valid_opening_question_is_preserved_in_full():
     assert cleaned.count("?") == 1
 
 
+def test_opening_question_rejects_unfilled_angle_placeholders():
+    from app.analysis.project_analyzer import _clean_initial_question
+
+    unfilled = (
+        "In your <concrete project subsystem>, the project <pins/handles/describes> X without "
+        "<specifying the matching operational trade-off or failure check>. If <a realistic "
+        "failure mode from that subsystem> happens in production, which assumption in your "
+        "<process/design> are you least willing to defend and who absorbs the fallout?"
+    )
+    assert _clean_initial_question(unfilled) is None
+
+    filled = (
+        "In your document upload service, the project accepts ZIP archives without checking how "
+        "large they expand after unpacking. If a crafted archive exhausts server memory in "
+        "production, which assumption in your upload pipeline are you least willing to defend "
+        "and who absorbs the fallout?"
+    )
+    assert _clean_initial_question(filled) == filled
+
+
+def test_opening_question_rejects_code_level_and_tech_names():
+    from app.analysis.project_analyzer import _clean_initial_question
+
+    leaked = (
+        "In your MongoDB storage service, the project configures least-privilege read-only "
+        "access to six canonical TICT collections, yet it grants write access only to "
+        "conversations, messages, and knowledge_ingestion_runs. If a misconfiguration allows a "
+        "compromised process to append unauthorized entries to a non-targeted collection, which "
+        "assumption in your access control policy are you least willing to defend and who "
+        "absorbs the fallout?"
+    )
+    assert _clean_initial_question(leaked) is None
+
+    plain = (
+        "In your chat history feature, the project stores every conversation without recording "
+        "who can read old messages or how long they are kept. If old chats surface to the wrong "
+        "people in production, which part of your retention plan are you least willing to defend "
+        "and who absorbs the fallout?"
+    )
+    assert _clean_initial_question(plain) == plain
+
+
+def test_opening_question_rejects_fixed_closing_phrase():
+    from app.analysis.project_analyzer import _clean_initial_question
+
+    repeated = (
+        "In your chat history feature, the project saves every conversation and shows old "
+        "messages again on each login, but nothing describes how long a chat is kept. If a "
+        "former user returns and old conversations reappear, which part of your retention plan "
+        "are you least willing to defend and who carries the cost?"
+    )
+    assert _clean_initial_question(repeated) is None
+
+    varied = (
+        "Your moderation loop only reacts after users report a harmful post, so the first "
+        "person who saw it absorbs the harm. When that person asks later what you did, what "
+        "would you honestly point to?"
+    )
+    assert _clean_initial_question(varied) == varied
+
+
 def test_opening_question_not_truncated_by_output_limit():
     # The fallback opening call must allow enough tokens for a full two-sentence
     # answer, and a long valid answer must survive end to end.
@@ -813,6 +874,29 @@ def test_project_analysis_recovers_truncated_ai_json_and_persists_scores(tmp_pat
     saved = json.loads(path.read_text(encoding="utf-8"))
     assert saved["top_priority"]["priority_score"] == 60
     assert saved["uploaded_filenames"] == ["project.zip"]
+
+
+def test_cleanup_stale_analyses_removes_old_and_excess_files(tmp_path):
+    import os
+    import time
+    from app.analysis.analysis_store import cleanup_stale_analyses
+
+    now = time.time()
+    old = tmp_path / "20200101T000000000000Z_old.json"
+    fresh = tmp_path / "20991231T000000000000Z_fresh.json"
+    leftover = tmp_path / "broken.json.tmp"
+    for path in (old, fresh, leftover):
+        path.write_text("{}", encoding="utf-8")
+    os.utime(old, (now - 48 * 3600, now - 48 * 3600))
+    os.utime(leftover, (now, now))
+    removed = cleanup_stale_analyses(directory=tmp_path, max_age_hours=24, keep=10)
+    assert removed == 2
+    assert not old.exists()
+    assert not leftover.exists()
+    assert fresh.exists()
+
+    # Missing directory is harmless.
+    assert cleanup_stale_analyses(directory=tmp_path / "missing") == 0
 
 
 def test_project_analysis_uses_only_question_as_chat_response():

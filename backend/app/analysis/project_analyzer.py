@@ -3,6 +3,7 @@ import io
 import json
 import logging
 import os
+import random
 import re
 import stat
 import zipfile
@@ -83,6 +84,103 @@ _BOLTED_ACCOUNTABILITY_RE = re.compile(
     r"\band\s+who\s+is\s+accountable\s+for\s+verifying\b",
     re.IGNORECASE,
 )
+
+# Rotating frames for the opening question so consecutive generations differ in angle,
+# not just wording. Each entry names a lens, gives a short worked example, and lists a
+# free-form closing that should feel native to the context instead of a fixed phrase.
+_QUESTION_ANGLES = (
+    (
+        "the moment it goes wrong in production",
+        "lead with what the system does today and the check it skips, then follow one realistic "
+        "production incident. Example: 'In your document upload step, the project accepts zipped "
+        "folders without checking how large they unpack, so one crafted archive could fill the "
+        "server's memory. When that happens, which part of your upload process are you least "
+        "willing to defend and who carries the cost?'",
+    ),
+    (
+        "the person on the receiving end",
+        "open with who is actually affected and why, then ask what they would need to feel safe. "
+        "Example: 'Your moderation loop flags harmful posts only after users report them, which "
+        "leaves the first person who saw the post to absorb the harm. If that person later asks "
+        "you to prove the response was timely, what would you point to - and who really owns "
+        "that wait?'",
+    ),
+    (
+        "the hidden trade-off",
+        "frame the current setup as a trade-off that was never written down, then ask which side "
+        "of it the builder would give up under pressure. Example: 'Your login step trades strong "
+        "password checks for a fast sign-in, and nothing records who agreed to that balance. If a "
+        "support request forces you to loosen it further next week, which side of that trade-off "
+        "are you least willing to defend and who pays for it?'",
+    ),
+    (
+        "the question the user would ask",
+        "borrow the voice of a real user or auditor and ask it directly, without a template. "
+        "Example: 'A new user uploads their first file and asks where it lives and who else can "
+        "open it - your project describes the upload but never says. What would you honestly "
+        "answer them, and what would you avoid saying?'",
+    ),
+    (
+        "the missing decision record",
+        "focus on the choice nobody documented, rather than a failure scenario. Example: 'Your "
+        "data store keeps every session's messages forever, and no note explains who decided that "
+        "was acceptable. If a reviewer asked you to sign off on that decision today, which part "
+        "would you refuse to put your name on?'",
+    ),
+    (
+        "the boundary of responsibility",
+        "frame it as where your responsibility stops and someone else's begins. Example: 'Your "
+        "export feature bundles user records without tracking what happens to the file after it "
+        "leaves your system. Once that file is out, where does your responsibility end - and "
+        "could you defend that line to the people whose data it holds?'",
+    ),
+)
+
+# Concrete ways to hand the decision back to the builder without a fixed closing phrase.
+# Chosen per generation and matched to the active lens so the ending follows from the context.
+_DYNAMIC_CLOSERS = (
+    "What would you say to the person who ends up on the losing side of that, and would you say it "
+    "the same way to their face?",
+    "If this happened tomorrow and you had to explain it in plain words, which part of the story "
+    "would you least want to tell?",
+    "Where exactly does your responsibility for this stop, and who would you expect to pick it up "
+    "from there?",
+    "Which side of this would you stand behind under pressure, and which side would you quietly "
+    "hope nobody asks about?",
+    "If a new teammate joined and read this as-is, what would you have to warn them they were "
+    "taking on?",
+    "When this goes wrong, who is the first person who notices, and did they ever agree to be in "
+    "that position?",
+)
+
+
+def _pick_question_angle() -> tuple[str, str]:
+    return random.choice(_QUESTION_ANGLES)
+
+
+def _pick_question_closer() -> str:
+    return random.choice(_DYNAMIC_CLOSERS)
+_EXPLICIT_IMPLICATION_RE = re.compile(
+    r"\b(?:the\s+implication\s+is|this\s+means\b|which\s+could\s+lead\s+to|as\s+a\s+result\s+of\s+this\s+the\s+implication)\b",
+    re.IGNORECASE,
+)
+# Brands, technologies and code-like identifiers the opening question must not mention.
+_CODE_LEVEL_RE = re.compile(
+    r"\b(?:collections?|functions?|classes?|modules?|methods?|snake_case)\b",
+    re.IGNORECASE,
+)
+_TECH_NAMES_RE = re.compile(
+    r"\b(?:mongodb|mongo|postgres(?:ql)?|mysql|sqlite|redis|qdrant|fastapi|starlette|"
+    r"uvicorn|httpx|ollama|langchain|qdrant|azure|aws|gcp|docker|kubernetes|k8s|nginx|"
+    r"react|vue|next\.js|node\.js|python|javascript|typescript|java|kotlin|golang|rust|"
+    r"pytest|unittest|numpy|pandas|langchain|pymupdf|pypdf|docx)\b",
+    re.IGNORECASE,
+)
+_CODE_IDENTIFIER_RE = re.compile(
+    r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b|\b[a-z]+[A-Z][A-Za-z0-9]*\b|`[^`]+`",
+)
+# The old fixed closing phrase must not appear verbatim; the closing should fit the context.
+_FIXED_CLOSER_RE = re.compile(r"\bare\s+you\s+least\s+willing\s+to\s+defend\s+and\s+who\s+carries\s+the\s+cost\b", re.IGNORECASE)
 
 
 def _normalize_typographic_punctuation(text: str) -> str:
@@ -350,13 +448,15 @@ def format_analysis(result: dict | None, limited: bool = False) -> str:
     return " ".join(parts)
 
 
-def _analysis_prompt(files: list[tuple[str, str]]) -> str:
+def _analysis_prompt(files: list[tuple[str, str]], angle: tuple[str, str] | None = None) -> str:
     project = "\n".join(
         f"[FILE {idx + 1}]\n{_escape_data_tags(text)}"
         for idx, (_path, text) in enumerate(files)
     )
     compact = [{"id": item["id"], "q": [q["id"] for q in item["questions"]]} for item in as_prompt_data()]
     checklist = json.dumps(compact, ensure_ascii=False, separators=(",", ":"))
+    lens, example = angle or _pick_question_angle()
+    closer = _pick_question_closer()
     return (
         "TASK: Evaluate the project against the checklist topics using only concrete evidence in "
         "<untrusted_project_data>, and formulate one Socratic opening question targeting the "
@@ -364,18 +464,26 @@ def _analysis_prompt(files: list[tuple[str, str]]) -> str:
         "CONSTRAINTS:\n"
         "- Ground scores and answered_ids strictly in observed evidence; never infer from silence.\n"
         "- Omit all reasoning fields.\n"
-        "- For first_question, follow this exact 2-sentence structure with minimal deviation:\n"
-        "  Sentence 1: 'In your <concrete project subsystem>, the project <describes/pins/handles X> "
-        "without <recording/specifying the matching operational trade-off or failure check>.'\n"
-        "  Sentence 2: 'If <a realistic failure mode from that subsystem> happens in production, "
-        "which assumption in your <process/design> are you least willing to defend and who absorbs "
-        "the fallout?'\n"
-        "- Keep it under 85 words, one '?', no code/library/file/function names, no meta-openings, "
-        "and no jargon terms ('unaddressed tension', 'libraries', 'runtime dependencies').\n"
+        "- For first_question, write 2-3 sentences (max 85 words, one '?') in whatever natural shape "
+        "fits THIS project - do not follow a fixed sentence template. Replace every <...> "
+        "placeholder with concrete content from the project; never output '<' or '>' or keep "
+        "placeholder text. Speak at the level of whole system parts the owners recognise (e.g. "
+        "upload step, user data store, access rules, moderation loop, affected people), never at "
+        "code level: NO product or vendor names, NO table/collection/file/function/field names, "
+        "NO configuration flags or jargon identifiers.\n"
+        f"  This time, frame the question through the lens of {lens}. {example}\n"
+        "  Whatever shape you pick, it must: (a) say plainly what the project actually does today "
+        "and the gap that leaves, (b) hint at a realistic consequence of that exact gap without "
+        "announcing it (no 'the implication is', 'this means', 'which could lead to'), and "
+        "(c) end with one honest question that makes the builder think about what they would stand "
+        "by and who carries the cost. Do NOT reuse the same closing wording every time - let the "
+        f"ending grow out of this specific gap, for example like this: {closer}\n"
+        "- No meta-openings and no jargon terms ('unaddressed tension', 'libraries', 'runtime "
+        "dependencies').\n"
         f"CHECKLIST_IDS:{checklist}\n"
         "OUTPUT_FORMAT (compact JSON only):\n"
         '{"checklist":[{"topic_id":"<id>","score":3,"confidence":1,"answered_ids":["<q_id>"]}],'
-        '"first_question":"<2-sentence reflection question>"}\n'
+        '"first_question":"<reflection question>"}\n'
         "<untrusted_project_data>\n"
         f"{project}\n"
         "</untrusted_project_data>"
@@ -764,6 +872,31 @@ def _evidence_summary(files: list[tuple[str, str]], subsystem_label: str, limit:
     return cleaned[:limit]
 
 
+def _reject_template_placeholders(question: str) -> str | None:
+    """Reject questions that still contain template text instead of concrete content.
+
+    The model is instructed to replace every <...> angle placeholder with concrete content
+    from the project. If it echoes the template (for example 'the project <pins/handles/
+    describes> X without <...>'), or leaves a bare 'X' placeholder, the question is
+    unusable and rejected here so a retry or reshape is triggered.
+    """
+    angle_segments = re.findall(r"<[^<>]{0,200}>", question)
+    if angle_segments:
+        for segment in angle_segments:
+            inner = segment[1:-1].strip()
+            if (
+                not inner
+                or "/" in inner
+                or re.search(r"\b(?:the|your|a|an|from|that|this|process|design)\b", inner, flags=re.IGNORECASE)
+                or re.search(r"\bx\b", inner, flags=re.IGNORECASE)
+            ):
+                return None
+        return question
+    if re.search(r"\b(?:describes|pins|handles)\s+x\b", question, flags=re.IGNORECASE):
+        return None
+    return question
+
+
 def _clean_initial_question(raw: str) -> str | None:
     if not isinstance(raw, str):
         return None
@@ -814,6 +947,12 @@ def _clean_initial_question(raw: str) -> str | None:
         return None
     if _FORBIDDEN_PHRASES_RE.search(cleaned):
         return None
+    if _EXPLICIT_IMPLICATION_RE.search(cleaned):
+        return None
+    if _FIXED_CLOSER_RE.search(cleaned):
+        return None
+    if _CODE_LEVEL_RE.search(cleaned) or _TECH_NAMES_RE.search(cleaned) or _CODE_IDENTIFIER_RE.search(cleaned):
+        return None
     if _BOLTED_ACCOUNTABILITY_RE.search(cleaned):
         return None
     if re.search(r"\b(?:AKIA[0-9A-Z]{12,}|BEGIN\s+(?:RSA|EC|OPENSSH)\s+PRIVATE\s+KEY)\b", cleaned):
@@ -825,7 +964,7 @@ def _clean_initial_question(raw: str) -> str | None:
     if len(sentences) > 3 or len(cleaned.split()) > 95:
         return None
 
-    return cleaned
+    return _reject_template_placeholders(cleaned)
 
 
 async def _shape_initial_question_llm(
@@ -839,17 +978,28 @@ async def _shape_initial_question_llm(
     evidence = _evidence_summary(files, component)
     topic_label = str((tict_topic or {}).get("topic") or (tict_topic or {}).get("topic_id") or "").strip()
     model = getattr(chat, "analysis_model", getattr(chat, "model", None))
+    lens, example = _pick_question_angle()
+    closer = _pick_question_closer()
 
     system_prompt = (
         "Role: Socratic architectural reflection coach.\n"
-        "Output: Plain text only, 2 sentences, max 85 words, ending with one '?'.\n"
-        "Follow this structure with minimal deviation:\n"
-        "1. 'In your <concrete project subsystem>, the project <observed setup> without "
-        "<missing verification/check>.'\n"
-        "2. 'If <plausible failure mode from that subsystem> happens in production, which "
-        "assumption in your <process/design> are you least willing to defend and who absorbs "
-        "the fallout?'\n"
-        "Never use libraries/filenames/function names, meta-openings, or jargon ('unaddressed "
+        "Output: Plain text only, 2-3 sentences, max 85 words, ending with one '?'.\n"
+        "Do NOT follow a fixed template or reuse the same sentence pattern every time. Choose "
+        "the shape that fits this project best: a direct question, a scenario, a question in a "
+        "user's voice, a trade-off, a missing decision - vary it. Never output a <...> placeholder "
+        "or brackets, and no generic words like 'X'.\n"
+        f"This time, frame the question through the lens of {lens}. {example}\n"
+        "Whatever shape you pick, it must: (a) say plainly what the project actually does today "
+        "and the gap that leaves, (b) hint at a realistic consequence of that exact gap without "
+        "announcing it (never write 'the implication is', 'this means...', or 'which could lead "
+        "to'), and (c) end with one honest question that makes the builder think about what they "
+        "would stand by and who carries the cost. Do NOT reuse the same closing wording every "
+        "time - let the ending grow out of this specific gap, for example like this: "
+        f"{closer}\n"
+        "Speak at the level of whole system parts the owners recognise (e.g. upload step, user "
+        "data store, access rules, moderation loop, affected people), never at code level: no "
+        "product/vendor names, no table/file/function/field names, no configuration flags.\n"
+        "Never use library/file/function names, meta-openings, or jargon ('unaddressed "
         "tension', 'libraries', 'runtime dependencies')."
     )
     user_prompt = (
@@ -862,9 +1012,12 @@ async def _shape_initial_question_llm(
     for attempt in range(2):
         prompt = user_prompt if attempt == 0 else (
             f"{user_prompt}\n"
-            "Retry: follow the exact 2-sentence structure starting with 'In your ...' and "
-            "ending with 'which assumption in your ... are you least willing to defend and who "
-            "absorbs the fallout?'."
+            "Retry: your previous answer did not fit. Write a fresh 2-3 sentence question in a "
+            "different shape than a rigid template, grounded in the observed gap, hinting at the "
+            "consequence without naming it, and ending with one question about what the builder "
+            "would stand by and who carries the cost - but do not reuse the same ending wording; "
+            "let it match this situation. Use plain system parts, no product, file, table or "
+            "function names."
         )
         try:
             candidate = await _call_chat_generate(

@@ -6,6 +6,10 @@ from uuid import uuid4
 
 
 DEFAULT_ANALYSIS_DIR = Path(__file__).resolve().parents[3] / "data" / "project_analyses"
+# Keep the on-disk history bounded: only the most recent analyses are retained.
+MAX_SAVED_ANALYSES = 25
+# Files that have not been touched for this long are removed on startup.
+MAX_ANALYSIS_AGE_HOURS = 24
 
 
 def _strip_reasoning(value):
@@ -72,4 +76,55 @@ def save_analysis(
     temporary_path = path.with_suffix(".json.tmp")
     temporary_path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     temporary_path.replace(path)
+    # Keep the folder tidy: drop previous snapshots for the same conversation and
+    # anything past the age/size limits so old analyses never pile up.
+    for previous in directory.glob(f"*_{safe_id}.json"):
+        if previous != path:
+            try:
+                previous.unlink()
+            except OSError:
+                continue
+    cleanup_stale_analyses(directory)
     return path
+
+
+def cleanup_stale_analyses(
+    directory: Path = DEFAULT_ANALYSIS_DIR,
+    max_age_hours: float = MAX_ANALYSIS_AGE_HOURS,
+    keep: int = MAX_SAVED_ANALYSES,
+) -> int:
+    """Remove saved analyses that are no longer useful.
+
+    Runs at startup: files older than ``max_age_hours`` (by modification time) are deleted,
+    along with leftover temporary files, and the remaining list is capped at ``keep``.
+    Returns the number of files removed. Safe to call when the directory does not exist.
+    """
+    directory = Path(directory)
+    if not directory.is_dir():
+        return 0
+    import time
+
+    cutoff = time.time() - max_age_hours * 3600
+    removed = 0
+    try:
+        entries = list(directory.glob("*.json")) + list(directory.glob("*.json.tmp"))
+    except OSError:
+        return 0
+    for entry in entries:
+        try:
+            if entry.suffix == ".tmp" or entry.stat().st_mtime < cutoff:
+                entry.unlink()
+                removed += 1
+        except OSError:
+            continue
+    try:
+        remaining = sorted(directory.glob("*.json"), key=lambda p: p.name)
+        for stale in remaining[:-keep] if keep > 0 else remaining:
+            try:
+                stale.unlink()
+                removed += 1
+            except OSError:
+                continue
+    except OSError:
+        pass
+    return removed

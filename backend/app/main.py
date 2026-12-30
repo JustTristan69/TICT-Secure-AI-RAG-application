@@ -1,10 +1,15 @@
+from __future__ import annotations
+
 import logging
+import time
+from collections import defaultdict
 from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import settings
 from app.database.mongo_repository import MongoRepository
@@ -18,6 +23,7 @@ from app.api.chat import configure as configure_chat
 from app.api.health import configure as configure_health
 from app.api.project_analysis import configure as configure_project_analysis
 from app.analysis.reflection_coach import ReflectionCoach
+from app.analysis.analysis_store import cleanup_stale_analyses
 from app.ingestion.chunker import CHUNKING_VERSION
 from app.vectorstore.schema import VECTOR_SCHEMA_VERSION
 
@@ -47,7 +53,7 @@ chat = ChatClient(
 analysis_chat = ChatClient(
     settings.ollama_base_url,
     settings.ollama_analysis_model,
-    max(settings.generation_timeout, 300),
+    settings.analysis_timeout_seconds,
     settings.max_output_length,
     settings.ollama_context_length,
     settings.ollama_think,
@@ -67,27 +73,251 @@ rag = RagService(
     settings.rag_history_char_limit,
 )
 
-app = FastAPI(title="TICT Socratic Knowledge Assistant", version="1.0")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://127.0.0.1:8000", "http://localhost:8000"],
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "DELETE"],
-    allow_headers=["Content-Type"],
+app = FastAPI(
+    title="TICT Socratic Knowledge Assistant",
+    version="1.0",
+    debug=False,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
+
+# Strict, fail-closed CSP applied to every response (including errors and static files).
+_CONTENT_SECURITY_POLICY = (
+    "default-src 'none'; "
+    "script-src 'self'; "
+    "style-src 'self'; "
+    "img-src 'self' data:; "
+    "font-src 'self'; "
+    "connect-src 'self'; "
+    "object-src 'none'; "
+    "base-uri 'none'; "
+    "form-action 'self'; "
+    "frame-ancestors 'none'"
+)
+_PERMISSIONS_POLICY = (
+    "accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), "
+    "magnetometer=(), microphone=(), payment=(), usb=()"
+)
+_SECURITY_HEADERS = (
+    (b"x-content-type-options", b"nosniff"),
+    (b"x-frame-options", b"DENY"),
+    (b"referrer-policy", b"no-referrer"),
+    (b"permissions-policy", _PERMISSIONS_POLICY.encode("latin-1")),
+    (b"cross-origin-opener-policy", b"same-origin"),
+    (b"cross-origin-resource-policy", b"same-origin"),
+    (b"content-security-policy", _CONTENT_SECURITY_POLICY.encode("latin-1")),
 )
 
 
-@app.middleware("http")
-async def security_headers(request: Request, call_next):
-    response = await call_next(request)
+def _apply_security_headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
-    response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; script-src 'self'; style-src 'self'; "
-        "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
-    )
+    response.headers["Permissions-Policy"] = _PERMISSIONS_POLICY
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    response.headers["Content-Security-Policy"] = _CONTENT_SECURITY_POLICY
+    response.headers.setdefault("Cache-Control", "no-store")
+    response.headers["Server"] = "tict"
     return response
+
+
+class _BodyTooLarge(Exception):
+    pass
+
+
+class SecurityHeadersMiddleware:
+    """Pure ASGI middleware: adds security headers to every HTTP response, even errors."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers") or [])
+                present = {name.lower() for name, _ in headers}
+                for name, value in _SECURITY_HEADERS:
+                    if name not in present:
+                        headers.append((name, value))
+                if b"cache-control" not in present:
+                    headers.append((b"cache-control", b"no-store"))
+                if b"server" not in present:
+                    headers.append((b"server", b"tict"))
+                message["headers"] = headers
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
+class BodySizeLimitMiddleware:
+    """Reject oversized request bodies (Content-Length and streamed) for LLM06."""
+
+    _UPLOAD_PATHS = ("/api/projects/analyse", "/api/projects/analyse-repo")
+
+    def __init__(self, app, max_bytes: int | None = None):
+        self.app = app
+        self.max_bytes = settings.max_request_body_bytes if max_bytes is None else max_bytes
+
+    def _limit_for(self, path: str) -> int:
+        if any(path == upload or path.startswith(upload + "/") for upload in self._UPLOAD_PATHS):
+            return max(self.max_bytes, settings.max_project_upload_bytes)
+        return self.max_bytes
+
+    @staticmethod
+    async def _reject(scope, receive, send):
+        response = JSONResponse({"detail": "Request body exceeds the allowed size"}, status_code=413)
+        await response(scope, receive, send)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        limit = self._limit_for(scope.get("path", ""))
+        headers = {name.lower(): value for name, value in scope.get("headers", [])}
+        content_length = headers.get(b"content-length")
+        if content_length is not None:
+            try:
+                declared = int(content_length)
+            except (TypeError, ValueError):
+                await self._reject(scope, receive, send)
+                return
+            if declared < 0 or declared > limit:
+                await self._reject(scope, receive, send)
+                return
+
+        received = 0
+
+        async def limited_receive():
+            nonlocal received
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b"") or b"")
+                if received > limit:
+                    raise _BodyTooLarge()
+            return message
+
+        try:
+            await self.app(scope, limited_receive, send)
+        except _BodyTooLarge:
+            await self._reject(scope, receive, send)
+
+
+class SimpleRateLimitMiddleware:
+    """Per-IP sliding-window rate limiting on the public surface (LLM06)."""
+
+    _UNTHROTTLED_PATHS = {"/", "/api/health"}
+
+    def __init__(self, app):
+        self.app = app
+        self.buckets: dict[str, list[float]] = defaultdict(list)
+        self.analysis_buckets: dict[str, list[float]] = defaultdict(list)
+
+    @staticmethod
+    def _client_key(scope) -> str:
+        headers = {name.lower(): value for name, value in scope.get("headers", [])}
+        if settings.trust_proxy_headers:
+            forwarded = headers.get(b"x-forwarded-for", b"").decode("latin-1")
+            if forwarded:
+                return forwarded.split(",")[0].strip()
+        client = scope.get("client")
+        if client and client[0]:
+            return str(client[0])
+        return "unknown"
+
+    @staticmethod
+    def _allow(buckets, key: str, limit: int) -> tuple[bool, int]:
+        now = time.monotonic()
+        window = max(1, settings.rate_limit_window_seconds)
+        entries = [stamp for stamp in buckets[key] if now - stamp < window]
+        buckets[key] = entries
+        if len(entries) >= limit:
+            retry_after = max(1, int(window - (now - entries[0]))) if entries else window
+            return False, retry_after
+        entries.append(now)
+        return True, 0
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        method = scope.get("method", "GET").upper()
+        path = scope.get("path", "")
+        if method == "OPTIONS" or path in self._UNTHROTTLED_PATHS:
+            await self.app(scope, receive, send)
+            return
+        key = self._client_key(scope)
+        allowed, retry_after = True, 0
+        if path.endswith("/analyse") or path.endswith("/analyse-repo"):
+            allowed, retry_after = self._allow(
+                self.analysis_buckets, key, settings.rate_limit_analysis_per_minute
+            )
+        if allowed:
+            allowed, retry_after = self._allow(
+                self.buckets, key, settings.rate_limit_per_minute
+            )
+        if not allowed:
+            response = JSONResponse(
+                {"detail": "Too many requests. Please slow down and try again."},
+                status_code=429,
+            )
+            response.headers["Retry-After"] = str(retry_after)
+            await response(scope, receive, send)
+            return
+        await self.app(scope, receive, send)
+
+
+# Middleware stack: last added runs first. CORS must be outermost so preflight and
+# error responses still carry CORS headers.
+app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_request_body_bytes)
+app.add_middleware(SimpleRateLimitMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=settings.cors_allow_credentials,
+    allow_methods=settings.cors_methods,
+    allow_headers=settings.cors_headers,
+    max_age=600,
+)
+
+
+# ---------------------------------------------------------------------------
+# Exception handling: never return tracebacks, stack frames or server paths.
+# ---------------------------------------------------------------------------
+def _safe_detail(detail) -> str:
+    if not isinstance(detail, str):
+        return "Request failed"
+    lowered = detail.lower()
+    if "traceback" in lowered or "\\" in detail or "/" in detail and detail.count("/") > 2:
+        return "Request failed"
+    return detail[:300]
+
+
+def _error_response(status_code: int, detail: str) -> JSONResponse:
+    return _apply_security_headers(JSONResponse({"detail": detail}, status_code=status_code))
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    response = _error_response(exc.status_code, _safe_detail(exc.detail))
+    if exc.headers:
+        for name, value in exc.headers.items():
+            response.headers[name] = value
+    return response
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    logger.error(
+        "Unhandled error on %s %s (%s)", request.method, request.url.path, type(exc).__name__
+    )
+    return _error_response(500, "Internal server error")
 
 
 app.include_router(configure_conversations(repository))
@@ -116,6 +346,9 @@ async def index():
 
 @app.on_event("startup")
 async def startup():
+    removed = cleanup_stale_analyses()
+    if removed:
+        logger.info("Removed %d stale project analysis file(s)", removed)
     embedding_version = await embedding.model_version()
     store.assert_compatible_versions(
         embedding_version,
