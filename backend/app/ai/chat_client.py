@@ -1,6 +1,68 @@
 import json
+import logging
+import re
 
 import httpx
+
+logger = logging.getLogger("tict.ai")
+
+# Patterns for secrets and personal data that must never leave the process or reach logs.
+_SECRET_PATTERNS = (
+    re.compile(r"\bsk-[A-Za-z0-9_-]{16,}\b"),
+    re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{12,}\b"),
+    re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b"),
+    re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b"),
+    re.compile(r"\bglpat-[A-Za-z0-9_-]{16,}\b"),
+    re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{12,}"),
+    re.compile(r"(?i)\b(?:api[_-]?key|secret|password|passwd|access[_-]?token|auth[_-]?token|client[_-]?secret)\s*[:=]\s*['\"]?[^\s'\"]{4,}"),
+    re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\s\S]*?(?:-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|$)"),
+)
+_PII_PATTERNS = (
+    re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
+    # Dutch BSN: 9 digits, optionally with dots/dashes, not part of a longer number.
+    re.compile(r"(?<![\d.])[0-9]{3}[.\-]?[0-9]{3}[.\-]?[0-9]{3}(?![\d.])"),
+    re.compile(r"(?<![\d+])(?:\+31|0)6[-\s]?[0-9]{8}(?!\d)"),
+    re.compile(r"(?<!\d)\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}(?!\d)"),
+)
+
+REDACTED = "[redacted]"
+# Hard caps: requests never send more than these, regardless of caller arguments.
+MAX_TEXT_CHARS = 24000
+MAX_MESSAGES = 64
+MAX_MESSAGE_CHARS = 20000
+MAX_OUTPUT_TOKENS_CEILING = 2048
+DEFAULT_MAX_OUTPUT_LENGTH = 800
+
+
+def redact_sensitive(text: str) -> str:
+    """Remove secrets and personal data (API keys, tokens, e-mail, BSN-like numbers)."""
+    if not isinstance(text, str) or not text:
+        return "" if text is None else str(text)
+    cleaned = text
+    for pattern in _SECRET_PATTERNS:
+        cleaned = pattern.sub(REDACTED, cleaned)
+    for pattern in _PII_PATTERNS:
+        cleaned = pattern.sub(REDACTED, cleaned)
+    return cleaned
+
+
+def _redact_messages(messages) -> list[dict]:
+    redacted = []
+    for message in list(messages or [])[:MAX_MESSAGES]:
+        if not isinstance(message, dict):
+            continue
+        role = str(message.get("role") or "user")
+        content = redact_sensitive(str(message.get("content") or ""))[:MAX_MESSAGE_CHARS]
+        redacted.append({"role": role, "content": content})
+    return redacted
+
+
+def _clamp_output_length(value, configured: int) -> int:
+    try:
+        requested = int(value if value is not None else configured)
+    except (TypeError, ValueError):
+        requested = int(configured)
+    return max(1, min(requested, MAX_OUTPUT_TOKENS_CEILING))
 
 
 class ChatClient:
@@ -19,10 +81,20 @@ class ChatClient:
         self.model = model
         self.default_model = default_model or model
         self.analysis_model = analysis_model or model
-        self.timeout = timeout
-        self.max_output_length = max_output_length
+        self.timeout = float(timeout)
+        self.connect_timeout = min(10.0, self.timeout)
+        self.max_output_length = _clamp_output_length(max_output_length, DEFAULT_MAX_OUTPUT_LENGTH)
         self.context_length = context_length
         self.think = think
+
+    def _hard_timeout(self) -> httpx.Timeout:
+        return httpx.Timeout(
+            timeout=self.timeout,
+            connect=self.connect_timeout,
+            read=self.timeout,
+            write=self.connect_timeout,
+            pool=self.connect_timeout,
+        )
 
     async def generate(
         self,
@@ -32,12 +104,14 @@ class ChatClient:
         model: str | None = None,
         format: str | None = "json",
     ) -> str:
-        output_length = max_output_length or self.max_output_length
+        output_length = _clamp_output_length(max_output_length, self.max_output_length)
+        safe_system = redact_sensitive(str(system or ""))[:MAX_TEXT_CHARS]
+        safe_prompt = redact_sensitive(str(prompt or ""))[:MAX_TEXT_CHARS]
         payload: dict = {
             "model": model or self.default_model,
             "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": prompt},
+                {"role": "system", "content": safe_system},
+                {"role": "user", "content": safe_prompt},
             ],
             "stream": False,
             "think": self.think,
@@ -52,22 +126,26 @@ class ChatClient:
             response = await client.post(
                 f"{self.base_url}/api/chat",
                 json=payload,
-                timeout=self.timeout,
+                timeout=self._hard_timeout(),
             )
             response.raise_for_status()
-            content = response.json().get("message", {}).get("content")
+            try:
+                content = response.json().get("message", {}).get("content")
+            except (ValueError, AttributeError):
+                raise RuntimeError("Ollama returned an unreadable response") from None
             if not isinstance(content, str) or not content.strip():
                 raise RuntimeError("Ollama returned an empty analysis")
             return content
 
     async def generate_stream(self, messages: list[dict[str, str]]):
+        safe_messages = _redact_messages(messages)
         async with httpx.AsyncClient(timeout=None) as client:
             async with client.stream(
                 "POST",
                 f"{self.base_url}/api/chat",
                 json={
                     "model": self.default_model,
-                    "messages": messages,
+                    "messages": safe_messages,
                     "stream": True,
                     "think": self.think,
                     "options": {
@@ -75,19 +153,22 @@ class ChatClient:
                         "num_ctx": 4096,
                     },
                 },
-                timeout=self.timeout,
+                timeout=self._hard_timeout(),
             ) as response:
                 response.raise_for_status()
                 async for line in response.aiter_lines():
                     if not line:
                         continue
-                    data = json.loads(line)
+                    try:
+                        data = json.loads(line)
+                    except ValueError:
+                        continue
                     if data.get("error"):
                         raise RuntimeError("Ollama generation failed")
                     message = data.get("message") or {}
                     content = message.get("content")
                     if content:
-                        yield content
+                        yield str(content)
 
     async def health(self) -> dict:
         try:

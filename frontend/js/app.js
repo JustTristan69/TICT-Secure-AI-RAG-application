@@ -70,10 +70,21 @@ function hideReferences(content) {
     .replace(/\s+([,.!?;:])/g, "$1");
 }
 
+// Render untrusted/model text by assigning it as textContent and only converting
+// newlines into <br> elements ourselves; no HTML from model output is ever parsed.
+function setSafeMessageText(element, text) {
+  element.textContent = "";
+  const lines = String(text ?? "").split("\n");
+  lines.forEach((line, index) => {
+    if (index > 0) element.appendChild(document.createElement("br"));
+    element.appendChild(document.createTextNode(line));
+  });
+}
+
 function addMessage(role, content) {
   const div = document.createElement("div");
   div.className = `message ${role}`;
-  div.innerHTML = escapeHtml(hideReferences(content)).replace(/\n/g, "<br>");
+  setSafeMessageText(div, hideReferences(String(content ?? "")));
   messagesEl.appendChild(div);
   messagesEl.scrollTop = messagesEl.scrollHeight;
   return div;
@@ -106,7 +117,20 @@ function addAgentProgress() {
     const item = document.createElement("li");
     item.className = index === 0 ? "active" : "pending";
     item.dataset.stage = stage.id;
-    item.innerHTML = `<span class="agent-step-icon">${index === 0 ? "◌" : "·"}</span><span class="agent-step-copy"><strong>${escapeHtml(stage.title)}</strong><small>${escapeHtml(stage.detail)}</small></span><span class="agent-step-state">${index === 0 ? "Working" : "Queued"}</span>`;
+    const iconSpan = document.createElement("span");
+    iconSpan.className = "agent-step-icon";
+    iconSpan.textContent = index === 0 ? "◌" : "·";
+    const copySpan = document.createElement("span");
+    copySpan.className = "agent-step-copy";
+    const titleEl = document.createElement("strong");
+    titleEl.textContent = stage.title;
+    const detailEl = document.createElement("small");
+    detailEl.textContent = stage.detail;
+    copySpan.append(titleEl, detailEl);
+    const stateSpan = document.createElement("span");
+    stateSpan.className = "agent-step-state";
+    stateSpan.textContent = index === 0 ? "Working" : "Queued";
+    item.append(iconSpan, copySpan, stateSpan);
     list.appendChild(item);
   });
   messagesEl.appendChild(card);
@@ -251,7 +275,18 @@ function updateSelectedFiles(files) {
   selectedFiles.forEach((file) => {
     const row = document.createElement("div");
     row.className = "selected-file";
-    row.innerHTML = `<span class="file-icon" aria-hidden="true">${escapeHtml(file.name.toLowerCase().endsWith(".zip") ? "ZIP" : "FILE")}</span><span class="file-meta"><strong>${escapeHtml(file.name)}</strong><small>${readableSize(file.size)}</small></span>`;
+    const icon = document.createElement("span");
+    icon.className = "file-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = file.name.toLowerCase().endsWith(".zip") ? "ZIP" : "FILE";
+    const meta = document.createElement("span");
+    meta.className = "file-meta";
+    const nameEl = document.createElement("strong");
+    nameEl.textContent = file.name;
+    const sizeEl = document.createElement("small");
+    sizeEl.textContent = readableSize(file.size);
+    meta.append(nameEl, sizeEl);
+    row.append(icon, meta);
     selectedFilesEl.appendChild(row);
   });
   analyseButton.disabled = false;
@@ -313,14 +348,14 @@ form.onsubmit = async (event) => {
         if (data.token) {
           text += data.token;
           assistantDiv.classList.remove("thinking-message");
-          assistantDiv.innerHTML = escapeHtml(hideReferences(text)).replace(/\n/g, "<br>");
+          setSafeMessageText(assistantDiv, hideReferences(text));
           messagesEl.scrollTop = messagesEl.scrollHeight;
         }
         if (data.error) throw new Error(data.error);
       }
     }
     assistantDiv.classList.remove("thinking-message");
-    assistantDiv.innerHTML = escapeHtml(hideReferences(text)).replace(/\n/g, "<br>");
+    setSafeMessageText(assistantDiv, hideReferences(text));
   } catch (error) {
     assistantDiv.classList.remove("thinking-message");
     assistantDiv.textContent = error.message;
@@ -697,9 +732,17 @@ async function checkHealth() {
     const healthy = data.backend && data.ollama && data.embedding_model && data.chat_model && data.qdrant;
     document.getElementById("landing-health-dot").style.background = healthy ? "#36a269" : "#d6a23b";
     document.getElementById("landing-health-label").textContent = healthy ? "Systems ready" : "Needs attention";
-    healthPanel.innerHTML = Object.entries(data).map(([key, value]) =>
-      `<div class="health-row"><span>${escapeHtml(key.replaceAll("_", " "))}</span><strong>${value === true ? "Ready" : value === false ? "Unavailable" : escapeHtml(String(value))}</strong></div>`
-    ).join("");
+    healthPanel.innerHTML = "";
+    Object.entries(data).forEach(([key, value]) => {
+      const row = document.createElement("div");
+      row.className = "health-row";
+      const keyEl = document.createElement("span");
+      keyEl.textContent = key.replaceAll("_", " ");
+      const valueEl = document.createElement("strong");
+      valueEl.textContent = value === true ? "Ready" : value === false ? "Unavailable" : String(value);
+      row.append(keyEl, valueEl);
+      healthPanel.appendChild(row);
+    });
   } catch {
     document.getElementById("landing-health-label").textContent = "Backend unavailable";
   }

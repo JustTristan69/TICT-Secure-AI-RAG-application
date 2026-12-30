@@ -1,3 +1,4 @@
+import re
 import uuid
 from datetime import datetime, timezone
 from typing import Optional
@@ -5,15 +6,43 @@ from typing import Optional
 from pymongo import ASCENDING, DESCENDING, MongoClient
 
 
+# Patterns that must be masked before sensitive values reach logs or audit events.
+_MASK_PATTERNS = (
+    re.compile(r"\bsk-[A-Za-z0-9_-]{16,}\b"),
+    re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{12,}\b"),
+    re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b"),
+    re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b"),
+    re.compile(r"\bglpat-[A-Za-z0-9_-]{16,}\b"),
+    re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{12,}"),
+    re.compile(
+        r"(?i)\b(?:api[_-]?key|secret|password|passwd|access[_-]?token|auth[_-]?token|client[_-]?secret)"
+        r"\s*[:=]\s*['\"]?[^\s'\"]{4,}"
+    ),
+    re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\s\S]*?(?:-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|$)"),
+    re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
+    re.compile(r"(?<![\d.])[0-9]{3}[.\-]?[0-9]{3}[.\-]?[0-9]{3}(?![\d.])"),
+)
+
+
+def mask_sensitive_fields(value) -> str:
+    """Return a string with secret and PII patterns replaced by [redacted]."""
+    text = value if isinstance(value, str) else str(value)
+    for pattern in _MASK_PATTERNS:
+        text = pattern.sub("[redacted]", text)
+    return text
+
+
 class MongoRepository:
-    def __init__(self, uri: str, database_name: str):
+    def __init__(self, uri: str, database_name: str, default_owner_id: str = "anonymous"):
         self.client = MongoClient(uri, serverSelectionTimeoutMS=5000)
         self.client.admin.command("ping")
         self.database = self.client[database_name]
         self.conversations = self.database["conversations"]
         self.messages = self.database["messages"]
         self.ingestion_runs = self.database["knowledge_ingestion_runs"]
+        self.default_owner_id = self._normalize_owner(default_owner_id) or "anonymous"
         self.conversations.create_index([("updated_at", DESCENDING)])
+        self.conversations.create_index([("owner_id", ASCENDING), ("updated_at", DESCENDING)])
         self.messages.create_index(
             [("conversation_id", ASCENDING), ("sequence_number", ASCENDING)],
             unique=True,
@@ -21,10 +50,29 @@ class MongoRepository:
         self.messages.create_index([("turn_id", ASCENDING)])
         self.ingestion_runs.create_index([("started_at", DESCENDING)])
 
-    def create_conversation(self, title: str = "New conversation") -> dict:
+    @staticmethod
+    def _normalize_owner(owner_id: Optional[str]) -> Optional[str]:
+        if owner_id is None:
+            return None
+        text = str(owner_id).strip()
+        return text[:200] if text else None
+
+    def _owner_filter(self, owner_id: Optional[str]) -> dict:
+        scope = self._normalize_owner(owner_id) if owner_id is not None else self.default_owner_id
+        if not scope:
+            scope = self.default_owner_id
+        if scope == self.default_owner_id:
+            # Legacy documents created before owner scoping are treated as belonging to the
+            # default scope only; any other scope must match an explicit owner_id.
+            return {"$or": [{"owner_id": scope}, {"owner_id": {"$exists": False}}]}
+        return {"owner_id": scope}
+
+    def create_conversation(self, title: str = "New conversation", owner_id: Optional[str] = None) -> dict:
         now = self._now()
+        scope = self._normalize_owner(owner_id) if owner_id is not None else self.default_owner_id
         conversation = {
             "_id": str(uuid.uuid4()),
+            "owner_id": scope or "anonymous",
             "title": title[:120],
             "created_at": now,
             "updated_at": now,
@@ -40,19 +88,22 @@ class MongoRepository:
         self.conversations.insert_one(conversation)
         return self._public_conversation(conversation)
 
-    def list_conversations(self) -> list[dict]:
+    def list_conversations(self, owner_id: Optional[str] = None) -> list[dict]:
         return [
             self._public_conversation(doc)
-            for doc in self.conversations.find().sort("updated_at", DESCENDING)
+            for doc in self.conversations.find(self._owner_filter(owner_id)).sort("updated_at", DESCENDING)
         ]
 
-    def get_conversation(self, conversation_id: str) -> Optional[dict]:
-        conversation = self.conversations.find_one({"_id": conversation_id})
+    def get_conversation(self, conversation_id: str, owner_id: Optional[str] = None) -> Optional[dict]:
+        query = {"_id": conversation_id, **self._owner_filter(owner_id)}
+        conversation = self.conversations.find_one(query)
         return self._public_conversation(conversation) if conversation else None
 
-    def delete_conversation(self, conversation_id: str) -> bool:
-        deleted = self.conversations.delete_one({"_id": conversation_id})
-        self.messages.delete_many({"conversation_id": conversation_id})
+    def delete_conversation(self, conversation_id: str, owner_id: Optional[str] = None) -> bool:
+        owner_query = self._owner_filter(owner_id)
+        deleted = self.conversations.delete_one({"_id": conversation_id, **owner_query})
+        if deleted.deleted_count > 0:
+            self.messages.delete_many({"conversation_id": conversation_id})
         return deleted.deleted_count > 0
 
     def add_message(
@@ -65,8 +116,9 @@ class MongoRepository:
         turn_id: Optional[str] = None,
         message_type: Optional[str] = None,
         model_metadata: Optional[dict] = None,
+        owner_id: Optional[str] = None,
     ) -> dict:
-        conversation = self.conversations.find_one({"_id": conversation_id})
+        conversation = self.conversations.find_one({"_id": conversation_id, **self._owner_filter(owner_id)})
         if not conversation:
             raise ValueError("Conversation does not exist")
         sequence = conversation["next_sequence_number"]
@@ -129,10 +181,12 @@ class MongoRepository:
                     "assistant_message_id": message_id,
                 }
             }
-        self.conversations.update_one({"_id": conversation_id}, updates)
+        self.conversations.update_one({"_id": conversation_id, **self._owner_filter(owner_id)}, updates)
         return self._public_message(message)
 
-    def get_messages(self, conversation_id: str, limit: int = 20) -> list[dict]:
+    def get_messages(self, conversation_id: str, limit: int = 20, owner_id: Optional[str] = None) -> list[dict]:
+        if not self.conversations.find_one({"_id": conversation_id, **self._owner_filter(owner_id)}):
+            return []
         cursor = (
             self.messages.find({"conversation_id": conversation_id})
             .sort("sequence_number", DESCENDING)
@@ -142,15 +196,17 @@ class MongoRepository:
         messages.reverse()
         return [self._public_message(message) for message in messages]
 
-    def update_title(self, conversation_id: str, title: str) -> None:
+    def update_title(self, conversation_id: str, title: str, owner_id: Optional[str] = None) -> None:
         self.conversations.update_one(
-            {"_id": conversation_id},
+            {"_id": conversation_id, **self._owner_filter(owner_id)},
             {"$set": {"title": title[:120], "updated_at": self._now()}},
         )
 
-    def update_reflection_state(self, conversation_id: str, reflection_state: dict) -> None:
+    def update_reflection_state(
+        self, conversation_id: str, reflection_state: dict, owner_id: Optional[str] = None
+    ) -> None:
         self.conversations.update_one(
-            {"_id": conversation_id},
+            {"_id": conversation_id, **self._owner_filter(owner_id)},
             {"$set": {
                 "reflection_state": reflection_state,
                 "current_stage": "awaiting_user_reflection",
@@ -160,7 +216,11 @@ class MongoRepository:
         )
 
     def update_conversation_state(
-        self, conversation_id: str, stage: str, sources: Optional[list[dict]] = None
+        self,
+        conversation_id: str,
+        stage: str,
+        sources: Optional[list[dict]] = None,
+        owner_id: Optional[str] = None,
     ) -> None:
         update = {"$set": {"current_stage": stage, "updated_at": self._now()}}
         if stage == "awaiting_user_reflection":
@@ -175,7 +235,7 @@ class MongoRepository:
             })
             if topics:
                 update["$addToSet"] = {"discussed_topics": {"$each": topics}}
-        self.conversations.update_one({"_id": conversation_id}, update)
+        self.conversations.update_one({"_id": conversation_id, **self._owner_filter(owner_id)}, update)
 
     def start_ingestion_run(self, dataset_version: str, embedding_model: str) -> str:
         run_id = str(uuid.uuid4())
@@ -196,6 +256,12 @@ class MongoRepository:
         return run_id
 
     def finish_ingestion_run(self, run_id: str, report: dict, status: str) -> None:
+        safe_report = {
+            key: value
+            for key, value in report.items()
+            if key not in {"failed_documents"}
+        }
+        safe_report["failed_documents_count"] = len(report.get("failed_documents", []))
         update = {
             "status": status,
             "completed_at": self._now(),
@@ -207,7 +273,7 @@ class MongoRepository:
             "chunks_generated": report.get("chunks_created", 0),
             "embeddings_generated": report.get("embeddings_generated", 0),
             "failures": len(report.get("failed_documents", [])),
-            "execution_statistics": report,
+            "execution_statistics": safe_report,
         }
         self.ingestion_runs.update_one({"_id": run_id}, {"$set": update})
 

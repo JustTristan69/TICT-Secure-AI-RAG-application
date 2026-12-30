@@ -1,6 +1,41 @@
 import json
+import logging
 import re
-from app.analysis.project_analyzer import ASPECTS
+from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
+from app.analysis.project_analyzer import ASPECTS, mask_sensitive_for_logging
+
+logger = logging.getLogger("tict.reflection")
+
+
+class ReflectionAssessmentModel(BaseModel):
+    """Strict allowlist for the model's reflection assessment (boolean signals only)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    relevant: bool
+    grounding: bool = False
+    tradeoff: bool = False
+    accountability: bool = False
+
+    @field_validator("relevant", "grounding", "tradeoff", "accountability", mode="before")
+    @classmethod
+    def _strict_bool(cls, value):
+        if not isinstance(value, bool):
+            raise ValueError("assessment fields must be booleans")
+        return value
+
+
+class CoachReplyModel(BaseModel):
+    """Strict allowlist for a plain-text coach reply (single bounded string)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    text: str
+
+    @field_validator("text")
+    @classmethod
+    def _bounded(cls, value: str) -> str:
+        return str(value)[:1200]
 
 # Natural subsystem descriptions for internal aspect IDs (no internal label leakage)
 _SUBSYSTEM_ANCHORS = {
@@ -56,12 +91,18 @@ def _parse_ai_json(response: str) -> dict:
 
 def _coerce_assessment(payload: dict) -> dict:
     fields = ("relevant", *SIGNAL_KEYS)
+    if not isinstance(payload, dict):
+        raise ValueError("Assessment payload must be a JSON object")
     if any(not isinstance(payload.get(field), bool) for field in fields):
         raise ValueError("Incomplete boolean assessment fields")
-    relevant = payload["relevant"]
+    try:
+        model = ReflectionAssessmentModel.model_validate(payload)
+    except ValidationError as exc:
+        raise ValueError("Assessment payload failed schema validation") from exc
+    relevant = model.relevant
     if not relevant:
         return {"relevant": False, "grounding": False, "tradeoff": False, "accountability": False}
-    return {field: payload[field] for field in fields}
+    return {"relevant": True, "grounding": model.grounding, "tradeoff": model.tradeoff, "accountability": model.accountability}
 
 
 def _valid_sentences(text: str, expected: int, word_limit: int) -> str | None:
@@ -286,9 +327,18 @@ CONTEXT:
             response = ""
         if isinstance(response, str):
             cleaned = _strip_label_lead(response)
-            valid = _valid_sentences(cleaned, sentence_count, word_limit)
+            try:
+                cleaned = CoachReplyModel.model_validate({"text": cleaned}).text
+            except ValidationError:
+                cleaned = None
+            valid = _valid_sentences(cleaned, sentence_count, word_limit) if cleaned else None
             if valid:
                 return valid
+        if last_error is not None:
+            logger.warning(
+                "Reflection coach reply generation failed: %s",
+                mask_sensitive_for_logging(last_error),
+            )
     raise RuntimeError("The AI did not return a valid reflection response") from last_error
 
 
@@ -297,12 +347,29 @@ class ReflectionCoach:
         self.chat = chat
 
     async def respond(self, reflection_state: dict, history: list[dict], user_answer: str) -> tuple[str, dict]:
-        order = reflection_state.get("priority_order") or [name for name, _ in ASPECTS]
+        allowed_aspects = [name for name, _ in ASPECTS]
+        order = [
+            aspect for aspect in (reflection_state.get("priority_order") or [])
+            if isinstance(aspect, str) and aspect in allowed_aspects
+        ] or allowed_aspects
+        reflection_state["priority_order"] = order
         if not order:
-            order = [name for name, _ in ASPECTS]
+            order = allowed_aspects
 
-        index = max(0, min(int(reflection_state.get("active_priority_index", 0)), len(order) - 1))
-        completed = set(reflection_state.get("completed_priority_indexes", []))
+        def _safe_int(value, default: int = 0) -> int:
+            try:
+                return int(value)
+            except (TypeError, ValueError):
+                return default
+
+        index = max(0, min(_safe_int(reflection_state.get("active_priority_index", 0)), len(order) - 1))
+        completed = {
+            _safe_int(item, -1)
+            for item in (reflection_state.get("completed_priority_indexes") or [])
+            if isinstance(item, (int, str))
+        }
+        completed = {item for item in completed if 0 <= item < len(order)}
+        reflection_state["completed_priority_indexes"] = sorted(completed)
         if index in completed:
             index = next((candidate for candidate in range(len(order)) if candidate not in completed), len(order) - 1)
             reflection_state["active_priority_index"] = index
@@ -311,7 +378,7 @@ class ReflectionCoach:
         current_anchor = _anchor_for(current_aspect)
         next_aspect = order[index + 1] if index + 1 < len(order) else None
         next_anchor = _anchor_for(next_aspect) if next_aspect else None
-        substantive_turns = int(reflection_state.get("turns_on_current_priority", 0))
+        substantive_turns = _safe_int(reflection_state.get("turns_on_current_priority", 0))
 
         assessment = await _assess_answer(self.chat, current_anchor, user_answer, history)
         next_turns = substantive_turns + 1 if assessment["relevant"] else substantive_turns

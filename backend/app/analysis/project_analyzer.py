@@ -10,6 +10,7 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 import httpx
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from app.analysis.tict_checklist import as_prompt_data, checked_template
 from app.ingestion.archive_validator import (
@@ -20,6 +21,148 @@ from app.ingestion.archive_validator import (
 from app.ingestion.html_parser import clean_html
 
 logger = logging.getLogger(__name__)
+
+ALLOWED_ASSESSMENT_STATUSES = frozenset({"risk", "review", "no_issue_seen"})
+_ALLOWED_TOPIC_IDS = frozenset(topic["id"] for topic in as_prompt_data())
+_ALLOWED_QUESTION_IDS = frozenset(
+    question["id"]
+    for topic in as_prompt_data()
+    for question in topic["questions"]
+)
+
+
+def _allowed_aspect_ids() -> frozenset[str]:
+    return frozenset(aspect_id for aspect_id, _ in ASPECTS)
+
+# Sensitive patterns masked before anything is logged or placed in audit events.
+_LOG_SECRET_PATTERNS = (
+    re.compile(r"\bsk-[A-Za-z0-9_-]{16,}\b"),
+    re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{12,}\b"),
+    re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b"),
+    re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b"),
+    re.compile(r"\bglpat-[A-Za-z0-9_-]{16,}\b"),
+    re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{12,}"),
+    re.compile(r"(?i)\b(?:api[_-]?key|secret|password|passwd|access[_-]?token|auth[_-]?token|client[_-]?secret)\s*[:=]\s*['\"]?[^\s'\"]{4,}"),
+    re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----[\s\S]*?(?:-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|$)"),
+    re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
+    re.compile(r"(?<![\d.])[0-9]{3}[.\-]?[0-9]{3}[.\-]?[0-9]{3}(?![\d.])"),
+    re.compile(r"(?<![\d+])(?:\+31|0)6[-\s]?[0-9]{8}(?!\d)"),
+)
+
+
+def mask_sensitive_for_logging(value) -> str:
+    """Mask secrets and personal data before a value is written to logs or audit trails."""
+    text = value if isinstance(value, str) else str(value)
+    for pattern in _LOG_SECRET_PATTERNS:
+        text = pattern.sub("[redacted]", text)
+    return text
+
+
+class ChecklistAssessmentModel(BaseModel):
+    """Strict allowlist for one checklist topic returned by the model."""
+
+    # Allowlist: only declared fields survive validation; unknown keys are ignored.
+    model_config = ConfigDict(extra="ignore")
+
+    topic_id: str
+    score: int = Field(default=3, ge=1, le=5)
+    confidence: int = Field(default=1, ge=1, le=5)
+    answered_ids: list[str] = Field(default_factory=list)
+
+    @field_validator("score", "confidence", mode="before")
+    @classmethod
+    def _coerce_score(cls, value):
+        try:
+            return max(1, min(5, int(value)))
+        except (TypeError, ValueError):
+            return 3 if value is None else value
+
+    @field_validator("topic_id")
+    @classmethod
+    def _known_topic(cls, value: str) -> str:
+        if value not in _ALLOWED_TOPIC_IDS:
+            raise ValueError("unknown topic_id")
+        return value
+
+    @field_validator("answered_ids", mode="before")
+    @classmethod
+    def _known_questions(cls, values) -> list[str]:
+        if not isinstance(values, (list, tuple, set)):
+            return []
+        return [
+            value for value in values
+            if isinstance(value, str) and value in _ALLOWED_QUESTION_IDS
+        ]
+
+
+class AspectAssessmentModel(BaseModel):
+    """Strict allowlist for one aspect assessment returned by the model."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    aspect: str
+    status: str = "review"
+    severity: int = Field(default=2, ge=1, le=5)
+    likelihood: int = Field(default=2, ge=1, le=5)
+    reach: int = Field(default=2, ge=1, le=5)
+    confidence: int = Field(default=1, ge=1, le=5)
+    mitigation: str = "Gather relevant evidence and review this area."
+
+    @field_validator("severity", "likelihood", "reach", "confidence", mode="before")
+    @classmethod
+    def _coerce_score(cls, value):
+        try:
+            return max(1, min(5, int(value)))
+        except (TypeError, ValueError):
+            return 2 if value is None else value
+
+    @field_validator("aspect")
+    @classmethod
+    def _known_aspect(cls, value: str) -> str:
+        if value not in _allowed_aspect_ids():
+            raise ValueError("unknown aspect")
+        return value
+
+    @field_validator("status")
+    @classmethod
+    def _known_status(cls, value: str) -> str:
+        if value not in ALLOWED_ASSESSMENT_STATUSES:
+            raise ValueError("unknown status")
+        return value
+
+    @field_validator("mitigation", mode="before")
+    @classmethod
+    def _bounded_mitigation(cls, value) -> str:
+        return str(value)[:500] if value is not None else ""
+
+
+class AnalysisOutputModel(BaseModel):
+    """Strict allowlist for the model's analysis payload."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    checklist: list[ChecklistAssessmentModel] = Field(default_factory=list)
+    assessments: list[AspectAssessmentModel] = Field(default_factory=list)
+    first_question: str = Field(default="")
+
+    @field_validator("first_question", mode="before")
+    @classmethod
+    def _bounded_question(cls, value) -> str:
+        return str(value)[:2000] if value is not None else ""
+
+
+def validate_analysis_output(payload: dict) -> AnalysisOutputModel | None:
+    """Validate model output against the strict allowlist schema; None when invalid.
+
+    Model output is never executed, written to disk or used to build URLs/paths; callers only
+    consume validated primitive fields from the returned model.
+    """
+    if not isinstance(payload, dict):
+        return None
+    try:
+        return AnalysisOutputModel.model_validate(payload)
+    except ValidationError:
+        return None
 
 MAX_UPLOAD_BYTES = 30 * 1024 * 1024
 MAX_PROJECT_CHARS = 2_000
@@ -632,11 +775,15 @@ async def analyse_project(chat, files: list[tuple[str, str]]) -> dict:
     if not isinstance(payload, dict) or not payload:
         raise RuntimeError("The AI returned an unreadable analysis. Please try again.")
 
-    raw_assessments = payload.get("assessments", [])
-    if not isinstance(raw_assessments, list):
-        raw_assessments = []
+    validated = validate_analysis_output(payload)
+    if validated is None:
+        logger.warning("Rejected analysis output that failed the strict schema allowlist")
+        raise RuntimeError("The AI returned an unreadable analysis. Please try again.")
 
-    tict_checklist = _normalize_checklist(payload.get("checklist"))
+    raw_assessments = [item.model_dump() for item in validated.assessments]
+    tict_checklist = _normalize_checklist(
+        [item.model_dump() for item in validated.checklist] or None
+    )
     checklist_order = _normalize_priority_order(tict_checklist)
 
     aspect_ids = {aspect for aspect, _description in ASPECTS}
@@ -685,7 +832,7 @@ async def analyse_project(chat, files: list[tuple[str, str]]) -> dict:
     )
     unanswered = [item for item in top_topic.get("questions", []) if not item.get("answered")]
 
-    raw_inline = str(payload.get("first_question") or "")
+    raw_inline = str(validated.first_question or "")
     inline_question = _clean_initial_question(raw_inline)
     if inline_question:
         question = inline_question
@@ -1029,7 +1176,11 @@ async def _shape_initial_question_llm(
                 format=None,
             )
         except Exception as exc:
-            logger.warning("Opening question generation failed (attempt %d): %s", attempt + 1, exc)
+            logger.warning(
+                "Opening question generation failed (attempt %d): %s",
+                attempt + 1,
+                mask_sensitive_for_logging(exc),
+            )
             continue
 
         raw_text = str(candidate or "").strip()
@@ -1043,7 +1194,7 @@ async def _shape_initial_question_llm(
         logger.warning(
             "Opening question rejected by cleaner (attempt %d): %s",
             attempt + 1,
-            raw_text[:200],
+            mask_sensitive_for_logging(raw_text[:200]),
         )
 
     return None
