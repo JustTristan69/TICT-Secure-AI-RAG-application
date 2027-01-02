@@ -43,10 +43,16 @@ function repositoryUrlInfo(value) {
 }
 let sourceMode = "upload";
 let repoProvider = null;
+let repoVisibility = "public";
 
 const providerGitHub = document.getElementById("provider-github");
 const providerGitLab = document.getElementById("provider-gitlab");
 const repoProviderSelect = document.getElementById("repo-provider-select");
+const repoPublicButton = document.getElementById("repo-public");
+const repoPrivateButton = document.getElementById("repo-private");
+const repoTokenField = document.getElementById("repo-token-field");
+const repoPublicNote = document.getElementById("repo-public-note");
+const repoPrivateHelp = document.getElementById("repo-private-help");
 
 async function api(path, options = {}) {
   const response = await fetch(path, {
@@ -245,6 +251,7 @@ function showUpload() {
   repoBranch.value = "";
   repoToken.value = "";
   repoProvider = null;
+  selectVisibility("public");
   providerGitHub.classList.remove("active");
   providerGitLab.classList.remove("active");
   providerGitHub.setAttribute("aria-checked", "false");
@@ -392,6 +399,7 @@ function setSourceMode(mode) {
   dropZone.hidden = isRepo;
   if (!isRepo) {
     repoProvider = null;
+    selectVisibility("public");
     providerGitHub.classList.remove("active");
     providerGitLab.classList.remove("active");
     providerGitHub.setAttribute("aria-checked", "false");
@@ -423,6 +431,17 @@ function selectProvider(provider) {
   repoUrl.placeholder = provider === "GitHub"
     ? "https://github.com/owner/repo"
     : "https://gitlab.com/group/project or https://git.fhict.nl/group/project";
+  const stepCreate = document.getElementById("token-step-create-text");
+  const stepScope = document.getElementById("token-step-scope-text");
+  if (stepCreate && stepScope) {
+    if (provider === "GitLab") {
+      stepCreate.innerHTML = "On GitLab: <em>Preferences → Access tokens</em> (or <em>User settings → Access tokens</em>). Add a token for this project.";
+      stepScope.innerHTML = "<em>read_repository</em> is enough for private projects.";
+    } else {
+      stepCreate.innerHTML = "On GitHub: <em>Settings → Developer settings → Personal access tokens</em>. Choose a <em>fine-grained</em> token for this repository.";
+      stepScope.innerHTML = "<em>Contents: Read-only</em> is enough (or the <em>repo</em> scope on a classic token).";
+    }
+  }
   uploadStatus.textContent = `Enter a ${provider} repository URL to analyse.`;
   validateRepoForm();
 }
@@ -430,13 +449,35 @@ function selectProvider(provider) {
 providerGitHub.addEventListener("click", () => selectProvider("GitHub"));
 providerGitLab.addEventListener("click", () => selectProvider("GitLab"));
 
+function selectVisibility(visibility) {
+  repoVisibility = visibility === "private" ? "private" : "public";
+  const isPrivate = repoVisibility === "private";
+  repoPublicButton.classList.toggle("active", !isPrivate);
+  repoPrivateButton.classList.toggle("active", isPrivate);
+  repoPublicButton.setAttribute("aria-checked", String(!isPrivate));
+  repoPrivateButton.setAttribute("aria-checked", String(isPrivate));
+  repoTokenField.hidden = !isPrivate;
+  repoPublicNote.hidden = isPrivate;
+  repoPrivateHelp.hidden = !isPrivate;
+  repoToken.required = isPrivate;
+  if (!isPrivate) repoToken.value = "";
+  validateRepoForm();
+}
+
+repoPublicButton.addEventListener("click", () => selectVisibility("public"));
+repoPrivateButton.addEventListener("click", () => selectVisibility("private"));
+
 function validateRepoForm() {
   const info = repositoryUrlInfo(repoUrl.value);
   const valid = Boolean(info && info.provider === repoProvider);
+  const needsToken = repoVisibility === "private";
+  const hasToken = Boolean(repoToken.value.trim());
   const wasDisabled = analyseButton.disabled;
-  analyseButton.disabled = !valid || analysisInProgress;
+  analyseButton.disabled = !valid || (needsToken && !hasToken) || analysisInProgress;
   if (info && repoProvider && info.provider !== repoProvider) {
     uploadStatus.textContent = `You selected ${repoProvider}; choose ${info.provider} to analyse this URL.`;
+  } else if (valid && needsToken && !hasToken) {
+    uploadStatus.textContent = `Private repository: add an access token or switch to Public repository.`;
   } else if (valid) {
     uploadStatus.textContent = `Ready to analyse this ${info.provider} repository.`;
   }
@@ -476,7 +517,7 @@ async function startRepoReview() {
         body: JSON.stringify({
           repo_url: url,
           branch: repoBranch.value.trim() || undefined,
-          access_token: repoToken.value.trim() || undefined,
+          access_token: repoVisibility === "private" ? repoToken.value.trim() || undefined : undefined,
         }),
         signal: controller.signal,
       }).then(async (response) => {

@@ -218,49 +218,7 @@ class IngestionService:
         documents += self._sections(sections, course_map)
         documents += self._questions(questions, category_map)
         documents += self._sources(source_records)
-        category_titles = {
-            str(record_key(record)): record.get("title") or record.get("name")
-            for record in categories
-        }
-        branch_titles = {
-            str(record_key(record)): record.get("title") or record.get("name")
-            for record in branches
-        }
-        course_titles = {
-            str(record_key(record)): record.get("title")
-            for record in courses
-        }
-        for document in documents:
-            for key in ("category_id", "branch_id", "course_id"):
-                document[key] = relation_key(document.get(key))
-            document["category_title"] = category_titles.get(
-                str(document.get("category_id", ""))
-            )
-            document["branch_title"] = branch_titles.get(
-                str(document.get("branch_id", ""))
-            )
-            document["course_title"] = course_titles.get(
-                str(document.get("course_id", ""))
-            )
-            document["domain_or_framework"] = (
-                document.get("domain_or_framework")
-                or document.get("category_title")
-                or document.get("branch_title")
-            )
-            document["category_or_branch"] = (
-                document.get("category_title")
-                or document.get("branch_title")
-                or document.get("category_or_branch")
-            )
-            for key in (
-                "entity_id", "source_id", "source_collection", "source_file",
-                "original_record_id", "source_document_id", "document_type",
-                "source_type", "domain_or_framework", "category_or_branch",
-                "category_id", "branch_id", "course_id", "section_id",
-                "question_id", "category_title", "branch_title", "course_title",
-            ):
-                if document.get(key) is not None:
-                    document[key] = str(document[key])
+        documents = self._enrich_documents(documents, branches, categories, courses)
 
         expected_point_ids: set[str] = set()
         pending: list[tuple[str, int, str, str, dict]] = []
@@ -512,6 +470,53 @@ class IngestionService:
         if not isinstance(manifest, dict) or not manifest.get("run_hash"):
             return False
         return compute_manifest_hash(manifest) == manifest.get("run_hash")
+
+    @staticmethod
+    def _enrich_documents(
+        documents: list[dict],
+        branches: list[dict],
+        categories: list[dict],
+        courses: list[dict],
+    ) -> list[dict]:
+        """Fill the relation titles and normalized IDs every document carries."""
+        category_titles = {
+            str(record_key(record)): record.get("title") or record.get("name")
+            for record in categories
+        }
+        branch_titles = {
+            str(record_key(record)): record.get("title") or record.get("name")
+            for record in branches
+        }
+        course_titles = {
+            str(record_key(record)): record.get("title")
+            for record in courses
+        }
+        for document in documents:
+            for key in ("category_id", "branch_id", "course_id"):
+                document[key] = relation_key(document.get(key))
+            document["category_title"] = category_titles.get(str(document.get("category_id", "")))
+            document["branch_title"] = branch_titles.get(str(document.get("branch_id", "")))
+            document["course_title"] = course_titles.get(str(document.get("course_id", "")))
+            document["domain_or_framework"] = (
+                document.get("domain_or_framework")
+                or document.get("category_title")
+                or document.get("branch_title")
+            )
+            document["category_or_branch"] = (
+                document.get("category_title")
+                or document.get("branch_title")
+                or document.get("category_or_branch")
+            )
+            for key in (
+                "entity_id", "source_id", "source_collection", "source_file",
+                "original_record_id", "source_document_id", "document_type",
+                "source_type", "domain_or_framework", "category_or_branch",
+                "category_id", "branch_id", "course_id", "section_id",
+                "question_id", "category_title", "branch_title", "course_title",
+            ):
+                if document.get(key) is not None:
+                    document[key] = str(document[key])
+        return documents
 
     @staticmethod
     def _embedding_text(document: dict, content: str, heading_path: list[str]) -> str:

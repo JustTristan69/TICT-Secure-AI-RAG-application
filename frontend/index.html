@@ -34,11 +34,11 @@
         <p class="repo-provider-label">Choose a repository host:</p>
         <div class="repo-provider-buttons">
           <button id="provider-github" class="repo-provider-button github" type="button" role="radio" aria-checked="false" aria-label="Choose GitHub">
-            <svg class="provider-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.1c-3.1.67-3.76-1.32-3.76-1.32-.51-1.29-1.24-1.63-1.24-1.63-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15.99 1.7 2.59 1.21 3.22.93.1-.72.39-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.95 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.1-1.45 3.04-1.15 3.04-1.15.61 1.53.23 2.67.12 2.95.71.78 1.14 1.78 1.14 3 0 4.29-2.61 5.24-5.1 5.51.4.35.75 1.02.75 2.06v3.05c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>
+            <svg class="provider-icon" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.1c-3.1.67-3.76-1.32-3.76-1.32-.51-1.29-1.24-1.63-1.24-1.63-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15.99 1.7 2.59 1.21 3.22.93.1-.72.39-1.21.7-1.49-2.48-.28-5.09-1.24-5.09-5.52 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.95 0 0 .94-.3 3.05 1.15a10.6 10.6 0 0 1 5.55 0c2.1-1.45 3.04-1.15 3.04-1.15.61 1.53.23 2.67.12 2.95.71.78 1.14 1.78 1.14 3 0 4.29-2.61 5.24-5.1 5.51.4.35.75 1.02.75 2.06v3.05c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg>
             <span>GitHub</span><small>github.com</small>
           </button>
           <button id="provider-gitlab" class="repo-provider-button gitlab" type="button" role="radio" aria-checked="false" aria-label="Choose GitLab">
-            <svg class="provider-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#e24329" d="m12 22.2 4.42-13.6H7.58L12 22.2Z"/><path fill="#fc6d26" d="M12 22.2 2.1 15l1.7-5.25c.17-.52.9-.52 1.07 0L7.58 18.1 12 22.2Z"/><path fill="#fc6d26" d="m12 22.2 9.9-7.2-1.7-5.25a.56.56 0 0 0-1.07 0l-2.7 8.35L12 22.2Z"/><path fill="#fca326" d="M2.1 15h7.1L5 18.1 2.1 15Zm12.7 0h7.1L19 18.1 14.8 15Z"/></svg>
+            <svg class="provider-icon" viewBox="90 90 200 190" width="26" height="26" aria-hidden="true"><path fill="#e24329" d="m282.83 170.73-.27-.69-26.14-68.22a6.81 6.81 0 0 0-2.69-3.24 7 7 0 0 0-8 .43 7 7 0 0 0-2.32 3.52l-17.65 54h-71.47l-17.65-54a6.86 6.86 0 0 0-2.32-3.53 7 7 0 0 0-8-.43 6.87 6.87 0 0 0-2.69 3.24L97.44 170l-.26.69a48.54 48.54 0 0 0 16.1 56.1l.09.07.24.17 39.82 29.82 19.7 14.91 12 9.06a8.07 8.07 0 0 0 9.76 0l12-9.06 19.7-14.91 40.06-30 .1-.08a48.56 48.56 0 0 0 16.08-56.04Z"/><path fill="#fc6d26" d="m282.83 170.73-.27-.69a88.3 88.3 0 0 0-35.15 15.8L190 229.25c19.55 14.79 36.57 27.64 36.57 27.64l40.06-30 .1-.08a48.56 48.56 0 0 0 16.1-56.08Z"/><path fill="#fca326" d="M153.43 256.89l19.7 14.91 12 9.06a8.07 8.07 0 0 0 9.76 0l12-9.06 19.7-14.91S209.55 244 190 229.25c-19.55 14.75-36.57 27.64-36.57 27.64Z"/><path fill="#fc6d26" d="M132.16 185.83a88.35 88.35 0 0 0-35.14-15.8l-.26.69a48.54 48.54 0 0 0 16.1 56.1l.09.07.24.17 39.82 29.82s17.02-12.85 36.57-27.64Z"/></svg>
             <span>GitLab</span><small>gitlab.com</small>
           </button>
         </div>
@@ -53,12 +53,62 @@
       </div>
 
       <div id="repo-section" class="repo-section" hidden>
-        <input id="repo-url" type="url" placeholder="https://github.com/owner/repo or https://gitlab.com/owner/repo" aria-label="Repository URL">
-        <div class="repo-input-row">
-          <input id="repo-branch" type="text" placeholder="main" aria-label="Branch name" maxlength="100">
-          <input id="repo-token" type="password" placeholder="Access token (optional, private repos)" aria-label="Repository access token">
+        <div class="repo-visibility" role="radiogroup" aria-label="Repository visibility">
+          <button id="repo-public" class="repo-visibility-button public active" type="button" role="radio" aria-checked="true">
+            <span class="repo-visibility-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg>
+            </span>
+            <span class="repo-visibility-copy"><strong>Public repository</strong><small>No token needed</small></span>
+          </button>
+          <button id="repo-private" class="repo-visibility-button private" type="button" role="radio" aria-checked="false">
+            <span class="repo-visibility-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            </span>
+            <span class="repo-visibility-copy"><strong>Private repository</strong><small>Requires an access token</small></span>
+          </button>
         </div>
-        <p class="repo-hint">Public repositories on GitHub, GitLab or git.fhict.nl. Add a personal access token for private repos.</p>
+
+        <div class="repo-fields">
+          <label class="repo-field-label" for="repo-url">Repository URL</label>
+          <input id="repo-url" type="url" placeholder="https://github.com/owner/repo" aria-label="Repository URL">
+          <div class="repo-input-row">
+            <div class="repo-field">
+              <label class="repo-field-label" for="repo-branch">Branch <span class="repo-optional">optional</span></label>
+              <input id="repo-branch" type="text" placeholder="Default branch" aria-label="Branch name" maxlength="100">
+            </div>
+            <div class="repo-field" id="repo-token-field" hidden>
+              <label class="repo-field-label" for="repo-token">Access token</label>
+              <input id="repo-token" type="password" placeholder="Paste your token" aria-label="Repository access token">
+            </div>
+          </div>
+        </div>
+
+        <p id="repo-public-note" class="repo-visibility-note public">Public repository: just paste the URL and press <em>Analyse</em>.</p>
+
+        <div id="repo-private-help" class="repo-private-help" hidden>
+          <p class="repo-visibility-note private">
+            <span class="note-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+            <span>Private repositories need a personal access token. It is only used for this request and never stored.</span>
+          </p>
+          <details class="repo-token-steps">
+            <summary>How to get a token</summary>
+            <ol class="token-step-list">
+              <li id="token-step-create">
+                <span class="token-step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/></svg></span>
+                <span class="token-step-copy"><strong>Create a token</strong><span id="token-step-create-text">On GitHub: <em>Settings → Developer settings → Personal access tokens</em>. Choose a <em>fine-grained</em> token for this repository.</span></span>
+              </li>
+              <li id="token-step-scope">
+                <span class="token-step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></span>
+                <span class="token-step-copy"><strong>Pick the right access</strong><span id="token-step-scope-text"><em>Contents: Read-only</em> is enough (or the <em>repo</em> scope on a classic token).</span></span>
+              </li>
+              <li id="token-step-paste">
+                <span class="token-step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9z"/></svg></span>
+                <span class="token-step-copy"><strong>Paste it above</strong><span>Paste the token into the <em>Access token</em> field, then press <em>Analyse</em>.</span></span>
+              </li>
+            </ol>
+          </details>
+        </div>
+        <p class="repo-hint">Supported: GitHub, GitLab and git.fhict.nl.</p>
       </div>
 
       <div id="selected-files" class="selected-files" aria-live="polite" hidden></div>

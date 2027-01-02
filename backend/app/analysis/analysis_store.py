@@ -1,5 +1,6 @@
 import json
 import re
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -102,29 +103,21 @@ def cleanup_stale_analyses(
     directory = Path(directory)
     if not directory.is_dir():
         return 0
-    import time
-
     cutoff = time.time() - max_age_hours * 3600
     removed = 0
-    try:
-        entries = list(directory.glob("*.json")) + list(directory.glob("*.json.tmp"))
-    except OSError:
-        return 0
-    for entry in entries:
-        try:
-            if entry.suffix == ".tmp" or entry.stat().st_mtime < cutoff:
-                entry.unlink()
-                removed += 1
-        except OSError:
-            continue
-    try:
-        remaining = sorted(directory.glob("*.json"), key=lambda p: p.name)
-        for stale in remaining[:-keep] if keep > 0 else remaining:
+    for pattern in ("*.json", "*.json.tmp"):
+        for entry in directory.glob(pattern):
             try:
-                stale.unlink()
-                removed += 1
+                if entry.suffix == ".tmp" or entry.stat().st_mtime < cutoff:
+                    entry.unlink()
+                    removed += 1
             except OSError:
                 continue
-    except OSError:
-        pass
+    remaining = sorted(directory.glob("*.json"), key=lambda path: path.name)
+    for stale in remaining[:-keep] if keep > 0 else remaining:
+        try:
+            stale.unlink()
+            removed += 1
+        except OSError:
+            continue
     return removed

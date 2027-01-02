@@ -1,34 +1,40 @@
 import asyncio
-import base64
+import io
 import json
 import logging
+import tarfile
 import urllib.parse
 from pathlib import Path
+from typing import Callable
+
 import httpx
+from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
-from fastapi import APIRouter, File, HTTPException, UploadFile
 from pydantic import BaseModel
 from app.analysis.project_analyzer import (
     MAX_PROJECT_CHARS,
     MAX_PROJECT_FILES,
     MAX_UPLOAD_BYTES,
-    MAX_FILE_CHARS,
-    TEXT_EXTENSIONS,
     SKIP_PARTS,
-    _decode_text,
+    TEXT_EXTENSIONS,
     _bound_and_redact,
     _collect_uploaded_files,
+    _decode_text,
     analyse_project,
     extract_project,
     format_analysis,
 )
 from app.analysis.analysis_store import save_analysis
+from app.api.conversations import resolve_owner_id
 from app.database.mongo_repository import MongoRepository
 from app.ingestion.html_parser import clean_html
+
 logger = logging.getLogger("tict.project_analysis")
 
 GITHUB_API = "https://api.github.com"
 GITLAB_API = "https://gitlab.com/api/v4"
+MAX_REPO_ARCHIVE_BYTES = 200 * 1024 * 1024
+MAX_REPO_ARCHIVE_MEMBERS = 20000
 
 # Self-hosted GitLab instances (e.g. Fontys' git.fhict.nl) that we also accept.
 # They expose the same GitLab v4 API at https://<host>/api/v4.
@@ -112,6 +118,214 @@ def _sort_repo_paths(paths: list[str]) -> list[str]:
     return sorted(paths, key=priority)
 
 
+def _decode_repo_file(path: str, raw: bytes) -> tuple[str, str] | None:
+    """Return (path, text) for a repository blob, or None when it cannot be used."""
+    if not raw or len(raw) > MAX_UPLOAD_BYTES:
+        return None
+    text = _decode_text(raw)
+    if Path(path).suffix.lower() in {".html", ".htm"}:
+        text = clean_html(text)
+    if not text.strip():
+        return None
+    return path, text
+
+
+def _provider_error(provider: str) -> HTTPException:
+    return HTTPException(502, f"Could not reach {provider} API")
+
+
+async def _get_json(
+    client: httpx.AsyncClient,
+    url: str,
+    *,
+    provider: str,
+    headers: dict,
+    not_found: str,
+    unauthorized: str,
+    params: dict | None = None,
+    not_found_detail: Callable[[httpx.Response], str] | None = None,
+) -> httpx.Response:
+    """Perform a provider GET and translate transport/status errors into API errors."""
+    try:
+        response = await client.get(url, headers=headers, params=params)
+        if response.status_code == 404:
+            detail = not_found
+            if not_found_detail is not None:
+                try:
+                    extra = not_found_detail(response)
+                except Exception:
+                    extra = ""
+                if extra:
+                    detail = f"{not_found} {extra}"
+            raise HTTPException(400, detail)
+        if response.status_code == 401:
+            raise HTTPException(401, unauthorized)
+        if response.status_code == 403:
+            raise HTTPException(
+                403,
+                f"{provider} refused the request (HTTP 403). Check that your access token has "
+                "read access to this repository, or try again later if a rate limit was hit.",
+            )
+        response.raise_for_status()
+        return response
+    except HTTPException:
+        raise
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(400, f"{provider} API error: {exc.response.status_code}") from exc
+    except httpx.RequestError as exc:
+        raise _provider_error(provider) from exc
+
+
+def _github_token_diagnostic(response: httpx.Response) -> str:
+    """Explain a GitHub 404-for-private-repo in terms of the token's observed permissions."""
+    scopes = (response.headers.get("x-oauth-scopes") or "").strip()
+    accepted_scopes = (response.headers.get("x-accepted-oauth-scopes") or "").strip()
+    accepted_permissions = (response.headers.get("x-accepted-github-permissions") or "").strip()
+    hints: list[str] = []
+    if scopes:
+        hints.append(f"your token scopes: {scopes}")
+    if accepted_scopes:
+        hints.append(f"required scope: {accepted_scopes}")
+    if accepted_permissions:
+        hints.append(f"required fine-grained permission: {accepted_permissions}")
+    if hints:
+        return (
+            "GitHub accepted the token but still reports the repository as not found; "
+            "grant the token access to this repository (" + "; ".join(hints) + ")."
+        )
+    return (
+        "If this is a private repository, make sure the token grants 'Contents: Read' access to it "
+        "(fine-grained token) or the 'repo' scope (classic token)."
+    )
+
+
+def _extract_repo_archive(
+    archive_bytes: bytes,
+    provider: str,
+) -> list[tuple[str, str]]:
+    """Read every supported text file from a provider .tar.gz repository archive.
+
+    The archive is read in memory; member names are reduced to relative POSIX paths so a
+    path can never escape a directory. Size and member counts are bounded against zip-bombs.
+    """
+    if len(archive_bytes) > MAX_REPO_ARCHIVE_BYTES:
+        raise HTTPException(413, f"The {provider} repository archive is too large to analyse")
+    candidates: list[tuple[str, str]] = []
+    try:
+        with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:gz") as archive:
+            members = archive.getmembers()
+            if len(members) > MAX_REPO_ARCHIVE_MEMBERS:
+                raise HTTPException(413, f"The {provider} repository contains too many files")
+            for member in members:
+                if not member.isfile():
+                    continue
+                parts = Path(member.name.replace("\\", "/")).parts
+                # Providers prefix the archive with a top-level <repo>-<sha>/ folder.
+                if len(parts) < 2:
+                    continue
+                relative = "/".join(parts[1:])
+                if not _is_supported_repo_file(relative):
+                    continue
+                if member.size > MAX_UPLOAD_BYTES:
+                    continue
+                handle = archive.extractfile(member)
+                if handle is None:
+                    continue
+                raw = handle.read()
+                decoded = _decode_repo_file(relative, raw)
+                if decoded:
+                    candidates.append(decoded)
+    except tarfile.TarError as exc:
+        raise HTTPException(502, f"Could not read the {provider} repository archive") from exc
+
+    order = {path: index for index, path in enumerate(_sort_repo_paths([path for path, _ in candidates]))}
+    candidates.sort(key=lambda item: order[item[0]])
+    return candidates[:MAX_PROJECT_FILES]
+
+
+async def _download_repo_archive(
+    client: httpx.AsyncClient,
+    url: str,
+    *,
+    provider: str,
+    headers: dict,
+    not_found: str,
+    unauthorized: str,
+) -> bytes:
+    """Download a .tar.gz repository archive, keeping the auth header across redirects."""
+    try:
+        response = await client.get(url, headers=headers, follow_redirects=False)
+        # GitHub redirects the API tarball URL to codeload.github.com; follow manually so the
+        # Authorization header (required for private repositories) is preserved. When GitHub
+        # embeds a signed token in the redirect URL, send the request without our auth header
+        # to avoid codeload rejecting a replayed Authorization header.
+        if response.is_redirect:
+            location = response.headers.get("Location")
+            if not location:
+                raise HTTPException(502, f"Could not follow the {provider} redirect")
+            redirect_headers = dict(headers)
+            if "token=" in location:
+                redirect_headers.pop("Authorization", None)
+                redirect_headers.pop("PRIVATE-TOKEN", None)
+            response = await client.get(location, headers=redirect_headers, follow_redirects=True)
+        if response.status_code == 404:
+            raise HTTPException(400, not_found)
+        if response.status_code == 401:
+            raise HTTPException(401, unauthorized)
+        if response.status_code == 403:
+            raise HTTPException(
+                403,
+                f"{provider} refused the request (HTTP 403). Check that your access token has "
+                "read access to this repository, or try again later if a rate limit was hit.",
+            )
+        response.raise_for_status()
+        return response.content
+    except HTTPException:
+        raise
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(400, f"{provider} API error: {exc.response.status_code}") from exc
+    except httpx.RequestError as exc:
+        raise _provider_error(provider) from exc
+
+
+async def _github_codeload_archive(
+    client: httpx.AsyncClient,
+    owner: str,
+    repo: str,
+    branch: str | None,
+) -> bytes | None:
+    """Fetch a public GitHub archive directly from codeload (no API rate limit).
+
+    Returns None when the branch cannot be resolved via the common default names.
+    """
+    refs = [branch] if branch else ["main", "master"]
+    for ref in refs:
+        quoted = urllib.parse.quote(ref, safe="")
+        try:
+            response = await client.get(
+                f"https://codeload.github.com/{owner}/{repo}/tar.gz/refs/heads/{quoted}",
+                follow_redirects=True,
+            )
+        except httpx.RequestError as exc:
+            raise _provider_error("GitHub") from exc
+        if response.status_code == 200:
+            return response.content
+        if response.status_code not in {404, 429}:
+            break
+    return None
+
+
+def _clean_access_token(token: str | None) -> str | None:
+    """Normalise a user-supplied token: trim it and drop a pasted 'Bearer '/'token ' prefix."""
+    if not token:
+        return None
+    cleaned = token.strip()
+    for prefix in ("bearer ", "token "):
+        if cleaned.lower().startswith(prefix):
+            cleaned = cleaned[len(prefix):].strip()
+    return cleaned or None
+
+
 async def _fetch_github_files(
     client: httpx.AsyncClient,
     owner: str,
@@ -119,81 +333,58 @@ async def _fetch_github_files(
     branch: str | None,
     token: str | None,
 ) -> list[tuple[str, str]]:
+    provider = "GitHub"
+    token = _clean_access_token(token)
     headers = {"Accept": "application/vnd.github+json"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
 
+    not_found = (
+        "GitHub repository not found. If the repository is private, enter a personal access token "
+        "with 'Contents: Read' access to it."
+        if not token
+        else "GitHub repository not found. Check that the repository URL is correct and that your "
+        "personal access token has 'Contents: Read' access to this repository."
+    )
     try:
-        repo_resp = await client.get(f"{GITHUB_API}/repos/{owner}/{repo}", headers=headers)
-        if repo_resp.status_code == 404:
-            raise HTTPException(400, "GitHub repository not found")
-        if repo_resp.status_code == 401:
-            raise HTTPException(401, "GitHub authentication failed")
-        repo_resp.raise_for_status()
-        default_branch = repo_resp.json().get("default_branch", branch)
-    except HTTPException:
-        raise
-    except httpx.HTTPStatusError as exc:
-        raise HTTPException(400, f"GitHub API error: {exc.response.status_code}") from exc
-    except httpx.RequestError as exc:
-        raise HTTPException(502, "Could not reach GitHub API") from exc
+        repo_resp = await _get_json(
+            client,
+            f"{GITHUB_API}/repos/{owner}/{repo}",
+            provider=provider,
+            headers=headers,
+            not_found=not_found,
+            unauthorized="GitHub authentication failed. Check that your personal access token is valid and not expired.",
+            not_found_detail=_github_token_diagnostic if token else None,
+        )
+    except HTTPException as exc:
+        if exc.status_code != 403 or token:
+            raise
+        # Unauthenticated GitHub API requests are limited to 60/hour; fall back to the public
+        # codeload archive endpoint which is not rate limited.
+        logger.info("GitHub API rate limited; using public codeload archive")
+        archive = await _github_codeload_archive(client, owner, repo, branch)
+        if archive is None:
+            raise HTTPException(
+                403,
+                "GitHub rate limit reached for unauthenticated requests. Wait a while or enter a "
+                "personal access token to analyse this repository.",
+            ) from exc
+        return _extract_repo_archive(archive, provider)
 
+    default_branch = repo_resp.json().get("default_branch", branch)
     ref = branch or default_branch
     if not ref:
         raise HTTPException(400, "GitHub repository has no default branch; specify a branch")
-    try:
-        tree_resp = await client.get(
-            f"{GITHUB_API}/repos/{owner}/{repo}/git/trees/{urllib.parse.quote(ref, safe='')}?recursive=1",
-            headers=headers,
-        )
-        if tree_resp.status_code == 404:
-            raise HTTPException(400, f"GitHub branch '{ref}' not found")
-        if tree_resp.status_code == 401:
-            raise HTTPException(401, "GitHub authentication failed")
-        tree_resp.raise_for_status()
-    except HTTPException:
-        raise
-    except httpx.HTTPStatusError as exc:
-        raise HTTPException(400, f"GitHub API error: {exc.response.status_code}") from exc
-    except httpx.RequestError as exc:
-        raise HTTPException(502, "Could not reach GitHub API") from exc
 
-    tree = tree_resp.json()
-    paths = [
-        item["path"]
-        for item in tree.get("tree", [])
-        if item.get("type") == "blob" and _is_supported_repo_file(item["path"])
-    ]
-    paths = _sort_repo_paths(paths)
-
-    files: list[tuple[str, str]] = []
-    for path in paths[:MAX_PROJECT_FILES]:
-        try:
-            enc_path = urllib.parse.quote(path, safe="")
-            content_resp = await client.get(
-                f"{GITHUB_API}/repos/{owner}/{repo}/contents/{enc_path}",
-                headers=headers,
-                params={"ref": ref},
-            )
-            if content_resp.status_code != 200:
-                continue
-            data = content_resp.json()
-            if data.get("encoding") == "base64":
-                raw = base64.b64decode(data["content"])
-            else:
-                raw = data.get("content", "").encode("utf-8")
-            if len(raw) > MAX_UPLOAD_BYTES:
-                continue
-            text = _decode_text(raw)
-            suffix = Path(path).suffix.lower()
-            if suffix in {".html", ".htm"}:
-                text = clean_html(text)
-            if text.strip():
-                files.append((path, text))
-        except Exception:
-            continue
-
-    return files
+    archive = await _download_repo_archive(
+        client,
+        f"{GITHUB_API}/repos/{owner}/{repo}/tarball/{urllib.parse.quote(ref, safe='')}",
+        provider=provider,
+        headers=headers,
+        not_found=f"GitHub branch '{ref}' not found",
+        unauthorized="GitHub authentication failed",
+    )
+    return _extract_repo_archive(archive, provider)
 
 
 async def _fetch_gitlab_files(
@@ -203,98 +394,46 @@ async def _fetch_gitlab_files(
     token: str | None,
     api_base: str = GITLAB_API,
 ) -> list[tuple[str, str]]:
-    headers = {}
-    if token:
-        headers["PRIVATE-TOKEN"] = token
+    provider = "GitLab"
+    token = _clean_access_token(token)
+    headers = {"PRIVATE-TOKEN": token} if token else {}
+    project_not_found = (
+        "GitLab project not found"
+        if token
+        else "GitLab project not found. If the repository is private, enter a personal access token."
+    )
 
-    try:
-        project_resp = await client.get(f"{api_base}/projects/{project_path}", headers=headers)
-        if project_resp.status_code == 404:
-            if not token:
-                raise HTTPException(
-                    400,
-                    "GitLab project not found. If the repository is private, enter a personal access token.",
-                )
-            raise HTTPException(400, "GitLab project not found")
-        if project_resp.status_code == 401:
-            raise HTTPException(401, "GitLab authentication failed")
-        project_resp.raise_for_status()
-        default_branch = project_resp.json().get("default_branch", branch)
-    except HTTPException:
-        raise
-    except httpx.HTTPStatusError as exc:
-        raise HTTPException(400, f"GitLab API error: {exc.response.status_code}") from exc
-    except httpx.RequestError as exc:
-        raise HTTPException(502, "Could not reach GitLab API") from exc
-
+    project_resp = await _get_json(
+        client,
+        f"{api_base}/projects/{project_path}",
+        provider=provider,
+        headers=headers,
+        not_found=project_not_found,
+        unauthorized="GitLab authentication failed",
+    )
+    default_branch = project_resp.json().get("default_branch", branch)
     ref = branch or default_branch
+    archive_url = f"{api_base}/projects/{project_path}/repository/archive.tar.gz"
+    if ref:
+        archive_url += f"?sha={urllib.parse.quote(ref, safe='')}"
 
-    all_items: list[dict] = []
-    page = 1
-    while True:
-        try:
-            tree_resp = await client.get(
-                f"{api_base}/projects/{project_path}/repository/tree",
-                headers=headers,
-                params={"ref": ref, "recursive": "true", "per_page": "100", "page": str(page)},
-            )
-            if tree_resp.status_code == 404:
-                raise HTTPException(400, f"GitLab branch '{ref}' not found")
-            if tree_resp.status_code == 401:
-                raise HTTPException(401, "GitLab authentication failed")
-            tree_resp.raise_for_status()
-        except HTTPException:
-            raise
-        except httpx.HTTPStatusError as exc:
-            raise HTTPException(400, f"GitLab API error: {exc.response.status_code}") from exc
-        except httpx.RequestError as exc:
-            raise HTTPException(502, "Could not reach GitLab API") from exc
-
-        items = tree_resp.json()
-        if not items:
-            break
-        all_items.extend(items)
-        if len(items) < 100:
-            break
-        page += 1
-
-    paths = [
-        item["path"]
-        for item in all_items
-        if item.get("type") == "blob" and _is_supported_repo_file(item["path"])
-    ]
-    paths = _sort_repo_paths(paths)
-
-    files: list[tuple[str, str]] = []
-    for path in paths[:MAX_PROJECT_FILES]:
-        try:
-            enc_path = urllib.parse.quote(path, safe="")
-            content_resp = await client.get(
-                f"{api_base}/projects/{project_path}/repository/files/{enc_path}/raw",
-                headers=headers,
-                params={"ref": ref},
-            )
-            if content_resp.status_code != 200:
-                continue
-            raw = content_resp.content
-            if len(raw) > MAX_UPLOAD_BYTES:
-                continue
-            text = _decode_text(raw)
-            suffix = Path(path).suffix.lower()
-            if suffix in {".html", ".htm"}:
-                text = clean_html(text)
-            if text.strip():
-                files.append((path, text))
-        except Exception:
-            continue
-
-    return files
+    archive = await _download_repo_archive(
+        client,
+        archive_url,
+        provider=provider,
+        headers=headers,
+        not_found=f"GitLab branch '{ref}' not found",
+        unauthorized="GitLab authentication failed",
+    )
+    return _extract_repo_archive(archive, provider)
 
 
 def configure(repository: MongoRepository, chat) -> APIRouter:
     router = APIRouter(prefix="/api", tags=["project-analysis"])
 
-    async def _run_analysis_stream(project_files: list[tuple[str, str]], filenames: list[str], limited: bool):
+    async def _run_analysis_stream(
+        project_files: list[tuple[str, str]], filenames: list[str], limited: bool, owner_id: str
+    ):
         async def progress_stream():
             try:
                 yield _event({"progress": {"stage": "reading", "message": "Reading and extracting project files"}})
@@ -322,7 +461,7 @@ def configure(repository: MongoRepository, chat) -> APIRouter:
                         yield _event({"progress": {"stage": phase, "message": message}})
                 result = await analysis_task
                 yield _event({"progress": {"stage": "question", "message": "Preparing a specific question that leaves the reasoning to you"}})
-                conversation = repository.create_conversation("Project reflection")
+                conversation = repository.create_conversation("Project reflection", owner_id=owner_id)
                 result["priority_order"] = result["reflection_state"]["priority_order"]
                 try:
                     save_analysis(
@@ -340,9 +479,10 @@ def configure(repository: MongoRepository, chat) -> APIRouter:
                     response_text,
                     message_type="project_analysis",
                     model_metadata={"provider": "ollama", "model": chat.model},
+                    owner_id=owner_id,
                 )
                 repository.update_reflection_state(
-                    conversation["id"], result["reflection_state"]
+                    conversation["id"], result["reflection_state"], owner_id=owner_id
                 )
                 yield _event({"progress": {"stage": "done", "message": "Your project reflection is ready"}})
                 yield _event({"result": {
@@ -384,14 +524,16 @@ def configure(repository: MongoRepository, chat) -> APIRouter:
         return StreamingResponse(progress_stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     @router.post("/projects/analyse")
-    async def analyse(files: list[UploadFile] = File(...)):
+    async def analyse(http_request: Request, files: list[UploadFile] = File(...)):
         if not files:
             raise HTTPException(400, "Select at least one document to analyse")
+        owner_id = resolve_owner_id(http_request)
 
         filenames = [uploaded_file.filename or "project-upload" for uploaded_file in files]
         collected: list[tuple[str, str]] = []
         limited = False
         total_bytes = 0
+        collected_chars = 0
         try:
             for file_index, uploaded_file in enumerate(files, start=1):
                 content = await uploaded_file.read(MAX_UPLOAD_BYTES + 1)
@@ -400,8 +542,9 @@ def configure(repository: MongoRepository, chat) -> APIRouter:
                     raise HTTPException(413, "Combined uploads exceed the 30 MB limit")
                 extracted, file_limited = extract_project(filenames[file_index - 1], content)
                 collected.extend(extracted)
+                collected_chars += sum(len(text) for _, text in extracted)
                 limited |= file_limited
-                if len(collected) >= MAX_PROJECT_FILES or sum(len(text) for _, text in collected) >= MAX_PROJECT_CHARS:
+                if len(collected) >= MAX_PROJECT_FILES or collected_chars >= MAX_PROJECT_CHARS:
                     limited = True
                     break
             project_files, limited = _collect_uploaded_files(collected, limited)
@@ -410,10 +553,11 @@ def configure(repository: MongoRepository, chat) -> APIRouter:
         if not project_files:
             raise HTTPException(400, "No readable text was found in the uploads")
 
-        return await _run_analysis_stream(project_files, filenames, limited)
+        return await _run_analysis_stream(project_files, filenames, limited, owner_id)
 
     @router.post("/projects/analyse-repo")
-    async def analyse_repo(request: RepoAnalyseRequest):
+    async def analyse_repo(request: RepoAnalyseRequest, http_request: Request):
+        owner_id = resolve_owner_id(http_request)
         parsed_url = urllib.parse.urlsplit(
             request.repo_url.strip() if "://" in request.repo_url else f"https://{request.repo_url.strip()}"
         )
@@ -443,7 +587,7 @@ def configure(repository: MongoRepository, chat) -> APIRouter:
         bounded, limited = _bound_and_redact(files)
 
         filenames = [f"{provider_label}:{path}" for path, _ in bounded]
-        return await _run_analysis_stream(bounded, filenames, limited)
+        return await _run_analysis_stream(bounded, filenames, limited, owner_id)
 
     return router
 

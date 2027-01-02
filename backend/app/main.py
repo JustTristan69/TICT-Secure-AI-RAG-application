@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from collections import defaultdict
@@ -107,19 +108,15 @@ _SECURITY_HEADERS = (
     (b"cross-origin-opener-policy", b"same-origin"),
     (b"cross-origin-resource-policy", b"same-origin"),
     (b"content-security-policy", _CONTENT_SECURITY_POLICY.encode("latin-1")),
+    (b"cache-control", b"no-store"),
+    (b"server", b"tict"),
 )
 
 
 def _apply_security_headers(response):
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Referrer-Policy"] = "no-referrer"
-    response.headers["Permissions-Policy"] = _PERMISSIONS_POLICY
-    response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
-    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
-    response.headers["Content-Security-Policy"] = _CONTENT_SECURITY_POLICY
-    response.headers.setdefault("Cache-Control", "no-store")
-    response.headers["Server"] = "tict"
+    for name, value in _SECURITY_HEADERS:
+        key = name.decode("latin-1")
+        response.headers.setdefault(key, value.decode("latin-1"))
     return response
 
 
@@ -145,10 +142,6 @@ class SecurityHeadersMiddleware:
                 for name, value in _SECURITY_HEADERS:
                     if name not in present:
                         headers.append((name, value))
-                if b"cache-control" not in present:
-                    headers.append((b"cache-control", b"no-store"))
-                if b"server" not in present:
-                    headers.append((b"server", b"tict"))
                 message["headers"] = headers
             await send(message)
 
@@ -344,6 +337,25 @@ async def index():
     return FileResponse(frontend / "index.html")
 
 
+async def _warm_up_models() -> None:
+    """Load the local models once at boot so the first analysis does not pay the load time."""
+    warmed_models: set[str] = set()
+    for client in (chat, analysis_chat):
+        if client.default_model in warmed_models:
+            continue
+        warmed_models.add(client.default_model)
+        warmed = await client.warm_up()
+        logger.info("Model warm-up %s for %s", "succeeded" if warmed else "skipped", client.default_model)
+
+
+def _schedule_warm_up() -> None:
+    """Start the model warm-up in the background so the API is ready right away."""
+    try:
+        asyncio.create_task(_warm_up_models())
+    except RuntimeError:
+        logger.debug("No running loop; skipping model warm-up")
+
+
 @app.on_event("startup")
 async def startup():
     removed = cleanup_stale_analyses()
@@ -380,6 +392,8 @@ async def startup():
         )
     logger.info("TICT backend started")
     logger.info("Qdrant collection: %s", settings.qdrant_collection)
+    if settings.ollama_warm_on_startup:
+        _schedule_warm_up()
 
 
 @app.on_event("shutdown")

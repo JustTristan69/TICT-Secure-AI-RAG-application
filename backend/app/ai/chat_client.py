@@ -4,6 +4,8 @@ import re
 
 import httpx
 
+from app.config import settings
+
 logger = logging.getLogger("tict.ai")
 
 # Patterns for secrets and personal data that must never leave the process or reach logs.
@@ -86,6 +88,7 @@ class ChatClient:
         self.max_output_length = _clamp_output_length(max_output_length, DEFAULT_MAX_OUTPUT_LENGTH)
         self.context_length = context_length
         self.think = think
+        self.keep_alive = settings.ollama_keep_alive
 
     def _hard_timeout(self) -> httpx.Timeout:
         return httpx.Timeout(
@@ -96,32 +99,46 @@ class ChatClient:
             pool=self.connect_timeout,
         )
 
+    def _base_payload(
+        self, messages: list[dict], stream: bool, output_length: int, context_length: int | None = None
+    ) -> dict:
+        return {
+            "model": self.default_model,
+            "messages": messages,
+            "stream": stream,
+            "think": self.think,
+            "options": {
+                "num_predict": output_length,
+                "num_ctx": context_length or self.context_length,
+            },
+        }
+
     async def generate(
         self,
         system: str,
         prompt: str,
         max_output_length: int | None = None,
         model: str | None = None,
-        format: str | None = "json",
+        format: str | dict | None = "json",
+        context_length: int | None = None,
+        keep_alive: str | int | None = None,
     ) -> str:
         output_length = _clamp_output_length(max_output_length, self.max_output_length)
         safe_system = redact_sensitive(str(system or ""))[:MAX_TEXT_CHARS]
         safe_prompt = redact_sensitive(str(prompt or ""))[:MAX_TEXT_CHARS]
-        payload: dict = {
-            "model": model or self.default_model,
-            "messages": [
+        payload = self._base_payload(
+            [
                 {"role": "system", "content": safe_system},
                 {"role": "user", "content": safe_prompt},
             ],
-            "stream": False,
-            "think": self.think,
-            "options": {
-                "num_predict": output_length,
-                "num_ctx": 4096,
-            },
-        }
+            stream=False,
+            output_length=output_length,
+            context_length=context_length,
+        )
+        payload["model"] = model or self.default_model
         if format:
             payload["format"] = format
+        payload["keep_alive"] = keep_alive if keep_alive is not None else self.keep_alive
         async with httpx.AsyncClient(timeout=None) as client:
             response = await client.post(
                 f"{self.base_url}/api/chat",
@@ -139,20 +156,15 @@ class ChatClient:
 
     async def generate_stream(self, messages: list[dict[str, str]]):
         safe_messages = _redact_messages(messages)
+        payload = self._base_payload(
+            safe_messages, stream=True, output_length=self.max_output_length
+        )
+        payload["keep_alive"] = self.keep_alive
         async with httpx.AsyncClient(timeout=None) as client:
             async with client.stream(
                 "POST",
                 f"{self.base_url}/api/chat",
-                json={
-                    "model": self.default_model,
-                    "messages": safe_messages,
-                    "stream": True,
-                    "think": self.think,
-                    "options": {
-                        "num_predict": self.max_output_length,
-                        "num_ctx": 4096,
-                    },
-                },
+                json=payload,
                 timeout=self._hard_timeout(),
             ) as response:
                 response.raise_for_status()
@@ -169,6 +181,27 @@ class ChatClient:
                     content = message.get("content")
                     if content:
                         yield str(content)
+
+    async def warm_up(self) -> bool:
+        """Load the model into memory and keep it loaded, so later calls skip the load cost."""
+        try:
+            async with httpx.AsyncClient(timeout=None) as client:
+                response = await client.post(
+                    f"{self.base_url}/api/chat",
+                    json={
+                        "model": self.default_model,
+                        "messages": [{"role": "user", "content": "ok"}],
+                        "stream": False,
+                        "keep_alive": self.keep_alive,
+                        "options": {"num_predict": 1, "num_ctx": 512},
+                    },
+                    timeout=httpx.Timeout(240.0, connect=10.0),
+                )
+                response.raise_for_status()
+                return True
+        except Exception as exc:
+            logger.warning("Ollama warm-up failed (%s)", type(exc).__name__)
+            return False
 
     async def health(self) -> dict:
         try:

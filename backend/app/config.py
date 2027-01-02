@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     ollama_analysis_model: str = "granite4.2:3b"
     ollama_context_length: int = 4096
     ollama_think: bool = False
+    ollama_keep_alive: str = "30m"
+    ollama_warm_on_startup: bool = True
+    analysis_max_output_length: int = 220
+    analysis_num_ctx: int = 1024
     qdrant_path: str = "./data/vector_db"
     qdrant_collection: str = "tict_knowledge_v3"
     mongodb_uri: str = "mongodb://localhost:27017"
@@ -27,8 +31,8 @@ class Settings(BaseSettings):
     knowledge_base_dir: str = "./data/knowledge_base_v3"
     embedding_dimension: int = 1024
     retrieval_top_k: int = 250
-    rag_prompt_char_limit: int = 7000
-    rag_history_char_limit: int = 1200
+    rag_prompt_char_limit: int = 2400
+    rag_history_char_limit: int = 400
     chunk_size: int = 700
     chunk_overlap: int = 100
     embedding_batch_size: int = 8
@@ -67,7 +71,20 @@ class Settings(BaseSettings):
             if isinstance(value, str) and not Path(value).is_absolute():
                 setattr(self, name, str(PROJECT_ROOT / value))
 
-    @field_validator("max_request_body_bytes", "max_zip_bytes", "max_zip_uncompressed_bytes", "max_zip_entries", "max_zip_ratio")
+    @field_validator(
+        "max_request_body_bytes",
+        "max_project_upload_bytes",
+        "max_zip_bytes",
+        "max_zip_uncompressed_bytes",
+        "max_zip_entries",
+        "max_zip_ratio",
+        "max_zip_single_member_bytes",
+        "rate_limit_per_minute",
+        "rate_limit_window_seconds",
+        "rate_limit_analysis_per_minute",
+        "generation_timeout",
+        "embedding_timeout",
+    )
     @classmethod
     def _must_be_positive(cls, value, info):
         if value <= 0:

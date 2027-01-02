@@ -86,8 +86,7 @@ class KnowledgeStore:
             raise RuntimeError(
                 f"Embedding dimension mismatch: expected {self.dimension}, got {len(vector)}"
             )
-        values = [float(value) for value in vector]
-        norm = math.sqrt(sum(value * value for value in values))
+        norm = math.sqrt(sum(float(value) ** 2 for value in vector))
         if not math.isfinite(norm) or norm == 0:
             raise RuntimeError("Embedding vector must be finite and non-zero")
         if not math.isclose(norm, 1.0, rel_tol=1e-4, abs_tol=1e-4):
@@ -214,28 +213,24 @@ class KnowledgeStore:
             filters = dict(DEFAULT_RETRIEVAL_SCOPE)
         else:
             filters = dict(filters)
-            for key in filters:
-                if key not in FILTERABLE_FIELDS:
-                    raise ValueError(f"Unsupported vector filter: {key}")
-            if not all(
-                isinstance(filters.get(key), str) and filters.get(key).strip()
-                for key in REQUIRED_RETRIEVAL_FILTERS
-            ):
-                logger.warning(
-                    "Vector retrieval denied: collection=%s missing required metadata filter (%s)",
-                    self.collection, "/".join(REQUIRED_RETRIEVAL_FILTERS),
-                )
-                return []
+        for key in filters:
+            if key not in FILTERABLE_FIELDS:
+                raise ValueError(f"Unsupported vector filter: {key}")
+        if not all(
+            isinstance(filters.get(key), str) and filters.get(key).strip()
+            for key in REQUIRED_RETRIEVAL_FILTERS
+        ):
+            logger.warning(
+                "Vector retrieval denied: collection=%s missing required metadata filter (%s)",
+                self.collection, "/".join(REQUIRED_RETRIEVAL_FILTERS),
+            )
+            return []
         must = [
             FieldCondition(key="scope", match=MatchValue(value=KNOWLEDGE_SCOPE)),
             FieldCondition(key="project_id", match=MatchValue(value=GLOBAL_PROJECT_ID)),
             FieldCondition(key="enabled", match=MatchValue(value=True)),
+            *(FieldCondition(key=key, match=MatchValue(value=value)) for key, value in filters.items()),
         ]
-        for key, value in filters.items():
-            if key not in FILTERABLE_FIELDS:
-                raise ValueError(f"Unsupported vector filter: {key}")
-            must.append(FieldCondition(key=key, match=MatchValue(value=value)))
-
         result = self.client.query_points(
             collection_name=self.collection,
             query=vector,

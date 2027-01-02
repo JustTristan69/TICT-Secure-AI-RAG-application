@@ -5,11 +5,17 @@ from collections import defaultdict
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+from app.config import settings
 from app.database.mongo_repository import MongoRepository
+from app.api.conversations import resolve_owner_id
 from app.analysis.reflection_coach import ReflectionCoach
 from app.rag.rag_service import RagService
 
 logger = logging.getLogger("tict.chat")
+
+
+def _sse(payload: dict) -> str:
+    return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
 
 class ChatRequest(BaseModel):
@@ -30,15 +36,17 @@ def configure(repository: MongoRepository, rag: RagService,
             raise HTTPException(413, "Message too long")
         now = time.monotonic()
         key = request.client.host if request.client else "unknown"
-        buckets[key] = [stamp for stamp in buckets[key] if now - stamp < 60]
+        window = max(1, settings.rate_limit_window_seconds)
+        buckets[key] = [stamp for stamp in buckets[key] if now - stamp < window]
         if len(buckets[key]) >= rate_limit:
             raise HTTPException(429, "Rate limit exceeded")
         buckets[key].append(now)
 
-        conversation = repository.get_conversation(body.conversation_id)
+        owner_id = resolve_owner_id(request)
+        conversation = repository.get_conversation(body.conversation_id, owner_id=owner_id)
         if not conversation:
             raise HTTPException(404, "Conversation not found")
-        history = repository.get_messages(body.conversation_id)
+        history = repository.get_messages(body.conversation_id, owner_id=owner_id)
         if not body.message.strip():
             raise HTTPException(422, "Message is required")
         user_message = repository.add_message(
@@ -47,35 +55,37 @@ def configure(repository: MongoRepository, rag: RagService,
             body.message,
             reply_to_message_id=body.reply_to_message_id,
             message_type="user_input",
+            owner_id=owner_id,
         )
         if len(history) == 0:
             title = body.message.strip()[:60]
-            repository.update_title(body.conversation_id, title)
+            repository.update_title(body.conversation_id, title, owner_id=owner_id)
         reflection_state = conversation.get("reflection_state")
         if reflection_state and reflection_coach is None:
             raise HTTPException(503, "Project reflection is temporarily unavailable")
-        repository.update_conversation_state(body.conversation_id, "reflecting")
+        repository.update_conversation_state(body.conversation_id, "reflecting", owner_id=owner_id)
 
         async def event_stream():
-            full_response = []
-            sources = []
+            full_response: list[str] = []
+            sources: list[dict] = []
+            updated_reflection_state = reflection_state
             try:
                 if reflection_state and reflection_coach:
-                    yield f"data: {json.dumps({'progress': {'stage': 'reviewing', 'message': 'Reading your answer and checking it against open TICT questions'}})}\n\n"
+                    yield _sse({"progress": {"stage": "reviewing", "message": "Reading your answer and checking it against open TICT questions"}})
                     response_text, updated_reflection_state = await reflection_coach.respond(
                         reflection_state, history, body.message
                     )
                     full_response.append(response_text)
                     repository.update_reflection_state(
-                        body.conversation_id, updated_reflection_state
+                        body.conversation_id, updated_reflection_state, owner_id=owner_id
                     )
-                    yield f"data: {json.dumps({'token': response_text}, ensure_ascii=False)}\n\n"
+                    yield _sse({"token": response_text})
                 else:
-                    yield f"data: {json.dumps({'progress': {'stage': 'searching', 'message': 'Finding relevant TICT guidance for your question'}})}\n\n"
+                    yield _sse({"progress": {"stage": "searching", "message": "Finding relevant TICT guidance for your question"}})
                     async for chunk, chunk_sources in rag.answer(body.message, history):
                         sources = chunk_sources
                         full_response.append(chunk)
-                        yield f"data: {json.dumps({'token': chunk}, ensure_ascii=False)}\n\n"
+                        yield _sse({"token": chunk})
                 repository.add_message(
                     body.conversation_id,
                     "assistant",
@@ -85,6 +95,7 @@ def configure(repository: MongoRepository, rag: RagService,
                     turn_id=user_message["turn_id"],
                     message_type="guiding_response",
                     model_metadata={"provider": "ollama", "model": chat_model},
+                    owner_id=owner_id,
                 )
                 if reflection_state:
                     updated_reflection_state["last_reflection_turn"] = {
@@ -92,17 +103,13 @@ def configure(repository: MongoRepository, rag: RagService,
                         "assistant_question": "".join(full_response),
                     }
                     repository.update_reflection_state(
-                        body.conversation_id, updated_reflection_state
+                        body.conversation_id, updated_reflection_state, owner_id=owner_id
                     )
-                    # Reflection progress lives in the conversation record (Mongo); no need to
-                    # write a full snapshot file per turn. Only the file-based fallback read at
-                    # the top of this handler relies on a saved snapshot, and it is only needed
-                    # when Mongo has no reflection_state yet.
                 else:
                     repository.update_conversation_state(
-                        body.conversation_id, "awaiting_user_reflection", sources
+                        body.conversation_id, "awaiting_user_reflection", sources, owner_id=owner_id
                     )
-                yield f"data: {json.dumps({'done': True, 'sources': sources}, ensure_ascii=False)}\n\n"
+                yield _sse({"done": True, "sources": sources})
             except Exception as exc:
                 logger.error(
                     "Assistant generation failed (%s): %s",
@@ -129,8 +136,9 @@ def configure(repository: MongoRepository, rag: RagService,
                         "model": chat_model,
                         "generation_status": "failed",
                     },
+                    owner_id=owner_id,
                 )
-                yield f"data: {json.dumps({'error': 'The assistant could not complete the response.'})}\n\n"
+                yield _sse({"error": "The assistant could not complete the response."})
 
         return StreamingResponse(event_stream(), media_type="text/event-stream")
 

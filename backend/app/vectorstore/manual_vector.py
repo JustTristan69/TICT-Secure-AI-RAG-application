@@ -122,11 +122,9 @@ class ManualVectorizer:
         if any(len(vector) != MANUAL_VECTOR_DIMENSION for vector in self.training_vectors):
             raise RuntimeError("Manual vectorizer training vector dimension is incompatible")
 
-        self.term_index: dict[str, list[int]] = {}
-        for index, training_text in enumerate(self.training_texts):
-            for term in term_counts(training_text):
-                self.term_index.setdefault(term, []).append(index)
         self._query_cache: dict[str, list[float]] = {}
+
+    _QUERY_CACHE_LIMIT = 256
 
     @staticmethod
     def _expected_manifest_hash(model: dict) -> str:
@@ -179,14 +177,12 @@ class ManualVectorizer:
         ]
 
     async def embed(self, text: str) -> list[float]:
-        cache_key = text
-        cached = self._query_cache.get(cache_key)
+        cached = self._query_cache.get(text)
         if cached is not None:
             return cached
-
         query_vector = manual_vector(text, self.idf)
-        self._query_cache[cache_key] = query_vector
-        if len(self._query_cache) > 256:
+        self._query_cache[text] = query_vector
+        if len(self._query_cache) > self._QUERY_CACHE_LIMIT:
             self._query_cache.pop(next(iter(self._query_cache)))
         return query_vector
 

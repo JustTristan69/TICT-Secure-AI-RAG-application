@@ -1,6 +1,5 @@
 from fastapi import APIRouter
 from app.ai.chat_client import ChatClient
-from app.ai.embedding_client import EmbeddingClient
 from app.vectorstore.knowledge_store import KnowledgeStore
 from app.database.mongo_repository import MongoRepository
 

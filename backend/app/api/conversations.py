@@ -33,6 +33,9 @@ def _resolve_owner_id(request: Request) -> str:
     return f"client:{host}"
 
 
+resolve_owner_id = _resolve_owner_id
+
+
 def configure(repository: MongoRepository) -> APIRouter:
     @router.post("")
     def create(request: ConversationCreate, http_request: Request):

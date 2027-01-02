@@ -75,7 +75,6 @@ def collect_records(
         for name in ("branches", "categories", "courses", "coursesSections", "questions", "sources")
     }
     excluded_prefixes = tuple(prefix.casefold() for prefix in excluded_source_prefixes)
-    excluded_source_records = 0
     if excluded_prefixes:
         records_before_exclusion = list(groups["sources"])
         sources_dir = service.root / "sources"
@@ -114,7 +113,6 @@ def collect_records(
             and record_key(record).casefold() not in excluded_ids
             and str(record.get("source_id") or record.get("id") or record.get("_id") or "").split("/", 1)[-1].casefold() not in excluded_ids
         ]
-        excluded_source_records = len(records_before_exclusion) - len(groups["sources"])
     courses = groups["courses"]
     categories = groups["categories"]
     documents = [
@@ -128,19 +126,9 @@ def collect_records(
     documents.extend(service._questions(groups["questions"], category_map))
     documents.extend(service._sources(groups["sources"]))
 
-    category_titles = {record_key(record): record.get("title") or record.get("name") for record in categories}
-    branch_titles = {record_key(record): record.get("title") or record.get("name") for record in groups["branches"]}
-    course_titles = {record_key(record): record.get("title") for record in courses}
-    for document in documents:
-        for key in ("category_id", "branch_id", "course_id"):
-            value = document.get(key)
-            if value is not None:
-                document[key] = str(value).split("/", 1)[-1]
-        document["category_title"] = category_titles.get(str(document.get("category_id", "")))
-        document["branch_title"] = branch_titles.get(str(document.get("branch_id", "")))
-        document["course_title"] = course_titles.get(str(document.get("course_id", "")))
-        document["domain_or_framework"] = document.get("domain_or_framework") or document.get("category_title") or document.get("branch_title")
-        document["category_or_branch"] = document.get("category_title") or document.get("branch_title") or document.get("category_or_branch")
+    documents = IngestionService._enrich_documents(
+        documents, groups["branches"], categories, courses
+    )
     return documents, groups
 
 
