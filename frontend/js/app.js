@@ -54,12 +54,84 @@ const repoTokenField = document.getElementById("repo-token-field");
 const repoPublicNote = document.getElementById("repo-public-note");
 const repoPrivateHelp = document.getElementById("repo-private-help");
 
-async function api(path, options = {}) {
-  const response = await fetch(path, {
-    ...options,
-    headers: {"Content-Type": "application/json", ...(options.headers || {})},
+const TOKEN_KEY = "tict_auth_token";
+
+function getToken() {
+  return sessionStorage.getItem(TOKEN_KEY) || "";
+}
+
+function setToken(token) {
+  if (token) sessionStorage.setItem(TOKEN_KEY, token);
+  else sessionStorage.removeItem(TOKEN_KEY);
+}
+
+async function autoLogin() {
+  // Background auto-auth for the single-user local UI: no user prompt.
+  const response = await fetch("/api/auth/auto-login", {method: "POST"});
+  if (!response.ok) throw new Error("Auto-login unavailable.");
+  const data = await response.json();
+  setToken(data.token);
+  return data.token;
+}
+
+async function loginWithApiKey(apiKey) {
+  const response = await fetch("/api/auth/login", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({api_key: apiKey}),
   });
-  if (!response.ok) throw new Error((await response.json()).detail || "Request failed");
+  if (!response.ok) throw new Error("Login failed: invalid client credentials.");
+  const data = await response.json();
+  setToken(data.token);
+  return data.token;
+}
+
+async function ensureSession() {
+  if (getToken()) return getToken();
+  // Preferred: background auto-login (no prompt). Fall back to the API key.
+  try {
+    return await autoLogin();
+  } catch (_) {
+    // Auto-login disabled/not configured: ask for the client key once.
+    const entered = window.prompt("This application requires authentication.\nEnter your client API key to obtain a session token:");
+    if (!entered) throw new Error("Authentication required.");
+    sessionStorage.setItem("tict_browser_api_key", entered);
+    return loginWithApiKey(entered);
+  }
+}
+
+async function ensureSessionAndAttach(headers) {
+  if (!getToken()) await ensureSession();
+  if (getToken()) headers["Authorization"] = `Bearer ${getToken()}`;
+  return headers;
+}
+
+async function api(path, options = {}) {
+  const headers = {"Content-Type": "application/json", ...(options.headers || {})};
+  if (getToken()) headers["Authorization"] = `Bearer ${getToken()}`;
+  let response = await fetch(path, {...options, headers});
+  if (response.status === 401) {
+    try {
+      await ensureSession();
+      headers["Authorization"] = `Bearer ${getToken()}`;
+      response = await fetch(path, {...options, headers});
+    } catch (_) { /* fall through to error */ }
+  }
+  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).detail || "Request failed");
+  return response;
+}
+
+async function authFetch(url, options = {}) {
+  const headers = {...(options.headers || {})};
+  if (getToken()) headers["Authorization"] = `Bearer ${getToken()}`;
+  let response = await fetch(url, {...options, headers});
+  if (response.status === 401) {
+    try {
+      await ensureSession();
+      headers["Authorization"] = `Bearer ${getToken()}`;
+      response = await fetch(url, {...options, headers});
+    } catch (_) { /* fall through */ }
+  }
   return response;
 }
 
@@ -330,11 +402,19 @@ form.onsubmit = async (event) => {
     }
   }, 3200);
   try {
-    const response = await fetch("/api/chat/stream", {
+    let response = await authFetch("/api/chat/stream", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
       body: JSON.stringify({conversation_id: conversationId, message}),
     });
+    if (response.status === 401) {
+      await ensureSession();
+      response = await authFetch("/api/chat/stream", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({conversation_id: conversationId, message}),
+      });
+    }
     if (!response.ok) throw new Error("The assistant request failed.");
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
@@ -511,7 +591,7 @@ async function startRepoReview() {
     const result = await new Promise((resolve, reject) => {
       const controller = new AbortController();
       activeUploadRequest = { abort: () => controller.abort() };
-      fetch("/api/projects/analyse-repo", {
+      authFetch("/api/projects/analyse-repo", {
         method: "POST",
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({
@@ -615,12 +695,14 @@ async function startProjectReview() {
   const body = new FormData();
   selectedFiles.forEach((file) => body.append("files", file));
   try {
+    await ensureSession();
     const result = await new Promise((resolve, reject) => {
       const request = new XMLHttpRequest();
       activeUploadRequest = request;
 
       request.open("POST", "/api/projects/analyse");
       request.setRequestHeader("Accept", "application/json");
+      if (getToken()) request.setRequestHeader("Authorization", `Bearer ${getToken()}`);
       request.upload.onprogress = (event) => {
         if (!event.lengthComputable) return;
         const percent = Math.round((event.loaded / event.total) * 100);
@@ -669,6 +751,16 @@ async function startProjectReview() {
         if (fresh) consumeProgressEvents(fresh);
       };
       request.onload = () => {
+        if (request.status === 401) {
+          // Token missing/expired: re-authenticate and retry the upload once.
+          ensureSession().then(() => {
+            analysisInProgress = false;
+            analyseButton.disabled = false;
+            projectFile.disabled = false;
+            startProjectReview();
+          }).catch(() => reject(new Error("Authentication required.")));
+          return;
+        }
         consumeProgressEvents((request.responseText || "").slice(processedResponseLength) + "\n\n", true);
         if (streamedError) {
           reject(streamedError);

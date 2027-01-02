@@ -1,4 +1,4 @@
-from pydantic import field_validator
+from pydantic import BaseModel, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
 
@@ -42,6 +42,23 @@ class Settings(BaseSettings):
     embedding_timeout: int = 600
     rate_limit_per_minute: int = 30
 
+    # Authentication (A07). When TICT_AUTH_SECRET is set, protected routes accept signed
+    # HMAC tokens/sessions. When OIDC_ISSUER (and optionally OIDC_AUDIENCE) is set,
+    # they additionally/primarily accept OIDC bearer JWTs verified against the
+    # issuer's JWKS (RS256/ES256) or a shared HS256 secret (OIDC_JWT_SECRET).
+    auth_secret: str | None = Field(default=None, validation_alias="TICT_AUTH_SECRET")
+    # Shared client key that the browser login endpoint exchanges for a session token.
+    # If unset, /api/auth/login is unavailable and the UI cannot obtain tokens (fail closed).
+    browser_api_key: str | None = Field(default=None, validation_alias="TICT_BROWSER_API_KEY")
+    # Auto-login for the single-user local UI: when true (default), the browser can
+    # obtain a session token from /api/auth/auto-login without typing a key. Set to 0
+    # in multi-user/prod deployments and rely on the API key / OIDC instead.
+    auto_login: bool = Field(default=True, validation_alias="TICT_AUTO_LOGIN")
+    oidc_issuer: str | None = Field(default=None, validation_alias="OIDC_ISSUER")
+    oidc_audience: str | None = Field(default=None, validation_alias="OIDC_AUDIENCE")
+    oidc_jwt_secret: str | None = Field(default=None, validation_alias="OIDC_JWT_SECRET")
+    jwt_jwks_url: str | None = Field(default=None, validation_alias="JWT_JWKS_URL")
+
     # Request boundary protection (LLM06 Unbounded Consumption).
     max_request_body_bytes: int = 1 * 1024 * 1024
     max_project_upload_bytes: int = 30 * 1024 * 1024
@@ -63,10 +80,21 @@ class Settings(BaseSettings):
     max_zip_ratio: float = 100.0
     max_zip_single_member_bytes: int = 64 * 1024 * 1024
 
+    # --- File logging ---
+    log_dir: str = Field(default="./logs", validation_alias="LOG_DIR")
+    log_retention_days: int = Field(default=30, validation_alias="LOG_RETENTION_DAYS")
+    log_level: str = Field(default="INFO", validation_alias="LOG_LEVEL")
+
     def model_post_init(self, __context) -> None:
         if self.embedding_mode not in {"ollama", "manual"}:
             raise ValueError("EMBEDDING_MODE must be either 'ollama' or 'manual'")
-        for name in ("qdrant_path", "knowledge_base_dir", "manual_vectorizer_path", "manual_training_archive"):
+        for name in (
+            "qdrant_path",
+            "knowledge_base_dir",
+            "manual_vectorizer_path",
+            "manual_training_archive",
+            "log_dir",
+        ):
             value = getattr(self, name)
             if isinstance(value, str) and not Path(value).is_absolute():
                 setattr(self, name, str(PROJECT_ROOT / value))

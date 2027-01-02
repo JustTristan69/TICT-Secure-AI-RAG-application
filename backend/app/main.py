@@ -13,12 +13,14 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import settings
+from app.security.logging import attach_correlation_id_middleware
 from app.database.mongo_repository import MongoRepository
 from app.ai.chat_client import ChatClient
 from app.ai.embedding_client import EmbeddingClient
 from app.vectorstore.manual_vector import ManualVectorizer
 from app.vectorstore.knowledge_store import KnowledgeStore
 from app.rag.rag_service import RagService
+from app.api.auth import configure as configure_auth
 from app.api.conversations import configure as configure_conversations
 from app.api.chat import configure as configure_chat
 from app.api.health import configure as configure_health
@@ -28,6 +30,12 @@ from app.analysis.analysis_store import cleanup_stale_analyses
 from app.ingestion.chunker import CHUNKING_VERSION
 from app.vectorstore.schema import VECTOR_SCHEMA_VERSION
 
+
+from app.logging_config import cleanup_old_logs, configure_logging
+from app.security.logging import attach_correlation_id_middleware, log_security_event
+
+# Configure daily log files (<LOG_DIR>/<YYYY-MM-DD>/app.log) + 30-day retention.
+_retention = configure_logging()
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("tict")
@@ -278,6 +286,7 @@ app.add_middleware(
     allow_headers=settings.cors_headers,
     max_age=600,
 )
+app.add_middleware(attach_correlation_id_middleware)
 
 
 # ---------------------------------------------------------------------------
@@ -307,6 +316,15 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
 
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
+    correlation_id = getattr(getattr(request, "state", None), "correlation_id", None)
+    log_security_event(
+        "unhandled_exception",
+        level=logging.ERROR,
+        correlation_id=correlation_id,
+        method=request.method,
+        path=request.url.path,
+        error_type=type(exc).__name__,
+    )
     logger.error(
         "Unhandled error on %s %s (%s)", request.method, request.url.path, type(exc).__name__
     )
@@ -314,6 +332,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 
 
 app.include_router(configure_conversations(repository))
+app.include_router(configure_auth())
 reflection_coach = ReflectionCoach(chat)
 app.include_router(configure_chat(
     repository,
@@ -358,6 +377,23 @@ def _schedule_warm_up() -> None:
 
 @app.on_event("startup")
 async def startup():
+    # Provision auth secrets on first boot so the app runs authenticated without
+    # manual key entry. Existing secrets are never overwritten.
+    try:
+        from app.security.provision import ensure_auth_secrets
+
+        ensure_auth_secrets()
+    except Exception as exc:  # provisioning must never block startup silently
+        logger.error("Auth secret provisioning failed: %s", exc)
+    # Daily logs: prune dated folders older than the retention window (default 30 days),
+    # and log immediately so logs/<YYYY-MM-DD>/ exists as soon as the app starts.
+    try:
+        removed_logs = cleanup_old_logs(_retention)
+        if removed_logs:
+            logger.info("Removed %d old log folder(s) beyond retention", removed_logs)
+    except Exception as exc:
+        logger.warning("Log retention cleanup failed: %s", exc)
+    logger.info("Application logging ready: daily logs under %s/<YYYY-MM-DD>/app.log", settings.log_dir)
     removed = cleanup_stale_analyses()
     if removed:
         logger.info("Removed %d stale project analysis file(s)", removed)

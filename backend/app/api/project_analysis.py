@@ -8,9 +8,15 @@ from pathlib import Path
 from typing import Callable
 
 import httpx
-from fastapi import APIRouter, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
+from app.security import (
+    bind_correlation_id,
+    log_security_event,
+    require_scope,
+    validate_outbound_url,
+)
 from app.analysis.project_analyzer import (
     MAX_PROJECT_CHARS,
     MAX_PROJECT_FILES,
@@ -25,7 +31,6 @@ from app.analysis.project_analyzer import (
     format_analysis,
 )
 from app.analysis.analysis_store import save_analysis
-from app.api.conversations import resolve_owner_id
 from app.database.mongo_repository import MongoRepository
 from app.ingestion.html_parser import clean_html
 
@@ -146,8 +151,23 @@ async def _get_json(
     not_found_detail: Callable[[httpx.Response], str] | None = None,
 ) -> httpx.Response:
     """Perform a provider GET and translate transport/status errors into API errors."""
+    # SSRF guard: only allow the known provider API hosts over HTTPS.
     try:
-        response = await client.get(url, headers=headers, params=params)
+        validate_outbound_url(url, allowed_hosts=SUPPORTED_GIT_HOSTS | {"codeload.github.com", "api.github.com"})
+    except HTTPException:
+        raise
+    try:
+        response = await client.get(url, headers=headers, params=params, follow_redirects=False)
+        if response.is_redirect:
+            location = response.headers.get("Location")
+            if not location:
+                raise HTTPException(502, f"Could not follow the {provider} redirect")
+            redirect_url = httpx.URL(location)
+            if not redirect_url.is_absolute_url:
+                raise HTTPException(400, "Unsafe repository redirect")
+            # Re-validate the redirect target per hop (SSRF: no private/link-local).
+            validate_outbound_url(str(redirect_url), allowed_hosts=SUPPORTED_GIT_HOSTS | {"codeload.github.com"})
+            response = await client.get(redirect_url, headers=headers, params=params, follow_redirects=False)
         if response.status_code == 404:
             detail = not_found
             if not_found_detail is not None:
@@ -253,6 +273,15 @@ async def _download_repo_archive(
     unauthorized: str,
 ) -> bytes:
     """Download a .tar.gz repository archive, keeping the auth header across redirects."""
+    # SSRF guard: the archive host must be a GitHub/GitLab host (or api/codeload for
+    # GitHub) over HTTPS, and any redirect hop is re-validated.
+    try:
+        validate_outbound_url(
+            url,
+            allowed_hosts=SUPPORTED_GIT_HOSTS | {"api.github.com", "codeload.github.com"},
+        )
+    except HTTPException:
+        raise
     try:
         response = await client.get(url, headers=headers, follow_redirects=False)
         # GitHub redirects the API tarball URL to codeload.github.com; follow manually so the
@@ -267,7 +296,15 @@ async def _download_repo_archive(
             if "token=" in location:
                 redirect_headers.pop("Authorization", None)
                 redirect_headers.pop("PRIVATE-TOKEN", None)
-            response = await client.get(location, headers=redirect_headers, follow_redirects=True)
+            redirect_url = httpx.URL(location)
+            if redirect_url.is_absolute_url:
+                validate_outbound_url(
+                    str(redirect_url),
+                    allowed_hosts=SUPPORTED_GIT_HOSTS | {"api.github.com", "codeload.github.com"},
+                )
+            else:
+                raise HTTPException(400, "Unsafe repository redirect")
+            response = await client.get(location, headers=redirect_headers, follow_redirects=False)
         if response.status_code == 404:
             raise HTTPException(400, not_found)
         if response.status_code == 401:
@@ -301,11 +338,18 @@ async def _github_codeload_archive(
     refs = [branch] if branch else ["main", "master"]
     for ref in refs:
         quoted = urllib.parse.quote(ref, safe="")
+        url = f"https://codeload.github.com/{owner}/{repo}/tar.gz/refs/heads/{quoted}"
         try:
-            response = await client.get(
-                f"https://codeload.github.com/{owner}/{repo}/tar.gz/refs/heads/{quoted}",
-                follow_redirects=True,
-            )
+            # SSRF guard: validate the target before following any redirect hop.
+            validate_outbound_url(url, allowed_hosts={"codeload.github.com"})
+            response = await client.get(url, follow_redirects=False)
+            if response.is_redirect:
+                location = response.headers.get("Location")
+                if location:
+                    validate_outbound_url(str(httpx.URL(location)), allowed_hosts={"codeload.github.com"})
+                else:
+                    raise HTTPException(502, "Could not follow GitHub archive redirect")
+                response = await client.get(location, follow_redirects=False)
         except httpx.RequestError as exc:
             raise _provider_error("GitHub") from exc
         if response.status_code == 200:
@@ -376,14 +420,31 @@ async def _fetch_github_files(
     if not ref:
         raise HTTPException(400, "GitHub repository has no default branch; specify a branch")
 
+    # Download from the modern codeload endpoint. The api.github.com "/tarball/"
+    # URL redirects to the deprecated legacy.tar.gz stub, so prefer codeload directly.
+    # codeload serves public archives unauthenticated and private ones with a token.
+    codeload_url = (
+        f"https://codeload.github.com/{owner}/{repo}/tar.gz/"
+        f"{urllib.parse.quote(ref, safe='')}"
+    )
     archive = await _download_repo_archive(
         client,
-        f"{GITHUB_API}/repos/{owner}/{repo}/tarball/{urllib.parse.quote(ref, safe='')}",
+        codeload_url,
         provider=provider,
-        headers=headers,
+        headers={"Authorization": f"Bearer {token}"} if token else {},
         not_found=f"GitHub branch '{ref}' not found",
         unauthorized="GitHub authentication failed",
     )
+    if not archive:
+        # Fall back to the API tarball (handles private repos where codeload 404s).
+        archive = await _download_repo_archive(
+            client,
+            f"{GITHUB_API}/repos/{owner}/{repo}/tarball/{urllib.parse.quote(ref, safe='')}",
+            provider=provider,
+            headers=headers,
+            not_found=f"GitHub branch '{ref}' not found",
+            unauthorized="GitHub authentication failed",
+        )
     return _extract_repo_archive(archive, provider)
 
 
@@ -524,10 +585,15 @@ def configure(repository: MongoRepository, chat) -> APIRouter:
         return StreamingResponse(progress_stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     @router.post("/projects/analyse")
-    async def analyse(http_request: Request, files: list[UploadFile] = File(...)):
+    async def analyse(
+        http_request: Request,
+        files: list[UploadFile] = File(...),
+        principal: dict = Depends(require_scope()),
+    ):
         if not files:
             raise HTTPException(400, "Select at least one document to analyse")
-        owner_id = resolve_owner_id(http_request)
+        owner_id = principal["scope"]
+        correlation_id = bind_correlation_id(http_request)
 
         filenames = [uploaded_file.filename or "project-upload" for uploaded_file in files]
         collected: list[tuple[str, str]] = []
@@ -556,8 +622,13 @@ def configure(repository: MongoRepository, chat) -> APIRouter:
         return await _run_analysis_stream(project_files, filenames, limited, owner_id)
 
     @router.post("/projects/analyse-repo")
-    async def analyse_repo(request: RepoAnalyseRequest, http_request: Request):
-        owner_id = resolve_owner_id(http_request)
+    async def analyse_repo(
+        request: RepoAnalyseRequest,
+        http_request: Request,
+        principal: dict = Depends(require_scope()),
+    ):
+        owner_id = principal["scope"]
+        correlation_id = bind_correlation_id(http_request)
         parsed_url = urllib.parse.urlsplit(
             request.repo_url.strip() if "://" in request.repo_url else f"https://{request.repo_url.strip()}"
         )

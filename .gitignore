@@ -8,4 +8,5 @@ data/knowledge_base/extracted/
 data/knowledge_base/original/
 data/project_analyses/
 *.log
+logs/
 
